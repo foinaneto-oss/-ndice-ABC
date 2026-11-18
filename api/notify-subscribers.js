@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "./_adminAuth.js";
 
 const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -11,13 +12,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Só o admin logado pode disparar isso — confere o token de sessão do Supabase.
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.replace("Bearer ", "");
-    if (!token) return res.status(401).json({ error: "Não autenticado" });
-
-    const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
-    if (userError || !userData?.user) return res.status(401).json({ error: "Sessão inválida" });
+    // Só o admin pode disparar isso.
+    const admin = await requireAdmin(req, res, supabaseAdmin);
+    if (!admin) return;
 
     const { surveyId } = req.body;
     if (!surveyId) return res.status(400).json({ error: "Pesquisa não informada" });

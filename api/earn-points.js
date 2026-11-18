@@ -14,6 +14,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Método não permitido" });
   }
 
+  // Se algo falhar depois de marcar a resposta, desfaz a marcação para a pessoa poder tentar de novo.
+  let claimedResponseId = null;
   try {
     const { surveyId, responseId, email, name, ddd, phone, city } = req.body;
 
@@ -58,11 +60,25 @@ export default async function handler(req, res) {
     const isNew = !existing;
     let bonus = 0;
 
-    if (isNew) {
-      if (!name?.trim() || !ddd?.trim() || !phone?.trim() || !city?.trim()) {
-        return res.status(400).json({ error: "Nome, telefone e cidade são obrigatórios para novo cadastro." });
-      }
+    if (isNew && (!name?.trim() || !ddd?.trim() || !phone?.trim() || !city?.trim())) {
+      return res.status(400).json({ error: "Nome, telefone e cidade são obrigatórios para novo cadastro." });
+    }
 
+    // Marca a resposta como usada numa única operação no banco: se dois pedidos
+    // chegarem ao mesmo tempo, só um consegue — o outro não credita nada.
+    const { data: claimed, error: claimError } = await supabaseAdmin
+      .from("responses")
+      .update({ points_claimed: true })
+      .eq("id", responseId)
+      .not("points_claimed", "is", true)
+      .select("id");
+    if (claimError) throw claimError;
+    if (!claimed || claimed.length === 0) {
+      return res.status(409).json({ error: "Os pontos dessa resposta já foram creditados." });
+    }
+    claimedResponseId = responseId;
+
+    if (isNew) {
       const { error: subError } = await supabaseAdmin.from("subscribers").insert({
         email: cleanEmail,
         name: name.trim(),
@@ -93,8 +109,6 @@ export default async function handler(req, res) {
     });
     if (txError) throw txError;
 
-    await supabaseAdmin.from("responses").update({ points_claimed: true }).eq("id", responseId);
-
     return res.status(200).json({
       success: true,
       surveyPoints,
@@ -104,6 +118,9 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error(err);
+    if (claimedResponseId) {
+      await supabaseAdmin.from("responses").update({ points_claimed: false }).eq("id", claimedResponseId);
+    }
     return res.status(500).json({ error: "Erro ao creditar pontos" });
   }
 }

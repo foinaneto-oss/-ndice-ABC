@@ -16,7 +16,20 @@ export default async function handler(req, res) {
     if (!email || !code) {
       return res.status(400).json({ error: "Dados incompletos" });
     }
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    // Sem limite, um robô testaria os 900 mil códigos possíveis até acertar.
+    const forwarded = req.headers["x-forwarded-for"];
+    const ip = forwarded ? forwarded.split(",")[0].trim() : req.socket?.remoteAddress || "unknown";
+    const { data: emailOk } = await supabaseAdmin.rpc("check_rate_limit", {
+      p_key: `verify:email:${cleanEmail}`, p_max: 10, p_window_minutes: 60,
+    });
+    const { data: ipOk } = await supabaseAdmin.rpc("check_rate_limit", {
+      p_key: `verify:ip:${ip}`, p_max: 20, p_window_minutes: 60,
+    });
+    if (!emailOk || !ipOk) {
+      return res.status(429).json({ error: "Muitas tentativas. Aguarde um pouco antes de tentar de novo." });
+    }
 
     const { data: match, error } = await supabaseAdmin
       .from("verification_codes")

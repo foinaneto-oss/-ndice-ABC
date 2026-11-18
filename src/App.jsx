@@ -232,6 +232,26 @@ const DEFAULT_QUOTAS = [
   { id: "q60p-f", label: "60+ anos · Feminino", target: 61 },
 ];
 
+// Pesquisa regional: vale para as 7 cidades ao mesmo tempo.
+const REGIAO_ABC = "Grande ABC";
+// Cotas para 1.000 respostas (margem de erro ~3 pontos), proporcionais à população de 13+ anos
+// das 7 cidades somadas — IBGE, Censo 2022, tabela 9514.
+const GRANDE_ABC_QUOTAS = [
+  { id: "q13-17-m", label: "13–17 anos · Masculino", target: 37 },
+  { id: "q13-17-f", label: "13–17 anos · Feminino", target: 35 },
+  { id: "q18-24-m", label: "18–24 anos · Masculino", target: 57 },
+  { id: "q18-24-f", label: "18–24 anos · Feminino", target: 56 },
+  { id: "q25-34-m", label: "25–34 anos · Masculino", target: 85 },
+  { id: "q25-34-f", label: "25–34 anos · Feminino", target: 89 },
+  { id: "q35-44-m", label: "35–44 anos · Masculino", target: 95 },
+  { id: "q35-44-f", label: "35–44 anos · Feminino", target: 104 },
+  { id: "q45-59-m", label: "45–59 anos · Masculino", target: 111 },
+  { id: "q45-59-f", label: "45–59 anos · Feminino", target: 128 },
+  { id: "q60p-m", label: "60+ anos · Masculino", target: 85 },
+  { id: "q60p-f", label: "60+ anos · Feminino", target: 118 },
+];
+const mesmasCotas = (a, b) => a.length === b.length && a.every((q, i) => q.label === b[i].label && Number(q.target) === b[i].target);
+
 const uid = (p = "id") => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 // URL pública de resposta: ?s=<surveyId> — não exige login
@@ -329,6 +349,15 @@ function indicesPageUrl() {
   return `${window.location.origin}${window.location.pathname}?indices=1`;
 }
 
+function isRadarPage() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("radar") === "1";
+}
+
+function radarPageUrl() {
+  return `${window.location.origin}${window.location.pathname}?radar=1`;
+}
+
 // Categorias fixas pra manter consistência ao filtrar os índices
 const INDEX_CATEGORIES = ["Segurança", "Economia", "Educação", "Saúde", "Mobilidade", "Meio Ambiente", "Outro"];
 
@@ -406,6 +435,7 @@ function currentNavKey() {
   if (p.get("results") === "1" || p.get("s")) return "results";
   if (p.get("contas") === "1") return "contas";
   if (p.get("indices") === "1") return "indices";
+  if (p.get("radar") === "1") return "radar";
   if (p.get("partners") === "1") return "partners";
   if (p.get("privacy") === "1") return "privacy";
   if (p.get("points") === "1") return "points";
@@ -449,8 +479,8 @@ function SiteHeader() {
     { key: "results", label: "Pesquisas", href: resultsPageUrl() },
     { key: "contas", label: "Contas Públicas", href: accountsPageUrl() },
     { key: "indices", label: "Índices", href: indicesPageUrl() },
-    { key: "partners", label: "Parceiros", href: partnersPageUrl() },
-    { key: "privacy", label: "Política de Privacidade", href: privacyPageUrl() },
+    // Radar dos Diários: link volta quando a tabela do radar estiver no Supabase
+        { key: "privacy", label: "Política de Privacidade", href: privacyPageUrl() },
   ];
 
   return (
@@ -485,7 +515,7 @@ function SiteHeader() {
           {links.map((l, i) => (
             <a key={l.key} href={l.href} className={active === l.key ? "on" : ""} style={i === 0 ? { paddingLeft: 0 } : undefined}>{l.label}</a>
           ))}
-          <a href={pointsPageUrl()} className={active === "points" ? "on" : ""} style={{ marginLeft: "auto", color: GOLD_SOFT }}>★ Troque seus pontos</a>
+          <a href={pointsPageUrl()} className={active === "points" ? "on" : ""} style={{ marginLeft: "auto", color: GOLD_SOFT }}>★ Meus pontos</a>
         </div>
       </nav>
     </header>
@@ -517,8 +547,8 @@ function SiteFooter() {
             </div>
           </div>
           {col("Dados", [["Pesquisas", resultsPageUrl()], ["Contas Públicas", accountsPageUrl()], ["Índices", indicesPageUrl()]])}
-          {col("Instituto", [["Início", homePageUrl()], ["Sobre", aboutPageUrl()], ["Parceiros", partnersPageUrl()], ["Política de Privacidade", privacyPageUrl()]])}
-          {col("Participe", [["Troque seus pontos", pointsPageUrl()], ["Fale conosco", "mailto:institutoindiceabc@gmail.com"], ["Área administrativa", adminUrl(), { opacity: 0.6 }]])}
+          {col("Instituto", [["Início", homePageUrl()], ["Sobre", aboutPageUrl()], ["Política de Privacidade", privacyPageUrl()]])}
+          {col("Participe", [["Meus pontos", pointsPageUrl()], ["Fale conosco", "mailto:institutoindiceabc@gmail.com"], ["Área administrativa", adminUrl(), { opacity: 0.6 }]])}
         </div>
         <div style={{ marginTop: 32, paddingTop: 16, borderTop: "1px solid rgba(255,255,255,0.1)", display: "flex", justifyContent: "space-between", fontSize: 12, color: "#7F93AB", flexWrap: "wrap", gap: 10 }}>
           <span>© {new Date().getFullYear()} Instituto Índice e Desenvolvimento do ABC</span>
@@ -785,9 +815,21 @@ function CreateSurvey({ userId, editingSurvey, onCancel, onSave }) {
       </Field>
 
       <Field label="Cidade do Grande ABC">
-        <select value={city} onChange={e => setCity(e.target.value)} style={{ ...inputStyle, maxWidth: 260 }}>
+        <select value={city} onChange={e => {
+          const next = e.target.value;
+          // Se as cotas ainda são as padrão, troca junto: região usa a amostra das 7 cidades, cidade volta à padrão
+          if (next === REGIAO_ABC && mesmasCotas(quotas, DEFAULT_QUOTAS)) setQuotas(GRANDE_ABC_QUOTAS.map(q => ({ ...q })));
+          if (next !== REGIAO_ABC && mesmasCotas(quotas, GRANDE_ABC_QUOTAS)) setQuotas(DEFAULT_QUOTAS.map(q => ({ ...q })));
+          setCity(next);
+        }} style={{ ...inputStyle, maxWidth: 260 }}>
+          <option value={REGIAO_ABC}>Grande ABC (as 7 cidades)</option>
           {ABC_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
+        {city === REGIAO_ABC && (
+          <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, color: BLUE_SOFT, marginTop: 6 }}>
+            Pesquisa regional: aparece em todas as cidades. Coloque "Em qual cidade você mora?" como primeira pergunta para poder separar os resultados por município.
+          </div>
+        )}
       </Field>
 
       <Field label="Pontos ao completar a pesquisa">
@@ -839,6 +881,13 @@ function CreateSurvey({ userId, editingSurvey, onCancel, onSave }) {
                   </div>
                 ))}
                 <button onClick={() => addOption(q.id)} style={{ background: "none", border: "none", color: BLUE, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, cursor: "pointer", padding: 0, fontWeight: 600 }}>+ adicionar opção</button>
+                {q.type === "multi" && (
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, color: BLUE_SOFT }}>
+                    Máximo de marcações
+                    <input type="number" min="0" value={q.max || ""} placeholder="sem limite" onChange={e => updateQuestion(q.id, { max: Number(e.target.value) || null })}
+                      style={{ ...inputStyle, width: 110, fontSize: 13, padding: "6px 10px", fontFamily: "'IBM Plex Mono', monospace" }} />
+                  </label>
+                )}
               </div>
             )}
           </div>
@@ -969,9 +1018,11 @@ function RespondSurvey() {
   };
 
   const setAnswer = (qid, val) => setAnswers(a => ({ ...a, [qid]: val }));
-  const toggleMulti = (qid, opt) => setAnswers(a => {
+  const toggleMulti = (qid, opt, max) => setAnswers(a => {
     const cur = a[qid] || [];
-    return { ...a, [qid]: cur.includes(opt) ? cur.filter(o => o !== opt) : [...cur, opt] };
+    if (cur.includes(opt)) return { ...a, [qid]: cur.filter(o => o !== opt) };
+    if (max && cur.length >= max) return a; // já marcou o máximo permitido
+    return { ...a, [qid]: [...cur, opt] };
   });
 
   const canSubmit = quotaId && !quotaFull && survey.questions.every(q => {
@@ -1035,7 +1086,7 @@ function RespondSurvey() {
                   ? <>+{claimResult.totalPoints} pontos ({claimResult.bonus} de boas-vindas + {claimResult.surveyPoints} desta pesquisa)!</>
                   : <>+{claimResult?.totalPoints} pontos creditados!</>
                 }{" "}
-                Acesse <a href={pointsPageUrl()} style={{ color: "#3E7A52", textDecoration: "underline", fontWeight: 600 }}>Troque seus pontos</a> pra ver seu saldo.
+                Acesse <a href={pointsPageUrl()} style={{ color: "#3E7A52", textDecoration: "underline", fontWeight: 600 }}>Meus pontos</a> pra ver seu saldo.
               </div>
             ) : (
               <>
@@ -1043,7 +1094,7 @@ function RespondSurvey() {
                   Cadastre-se e acumule pontos
                 </div>
                 <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, color: BLUE_SOFT, marginBottom: 12, textAlign: "center" }}>
-                  Ganhe {survey.points || 5} pontos por essa pesquisa, trocáveis por vouchers e descontos.
+                  Ganhe {survey.points || 5} pontos por essa pesquisa e acumule no seu saldo.
                   {claimStep === "email" && " Novo por aqui? Ganhe +5 pontos de boas-vindas."}
                 </div>
 
@@ -1299,12 +1350,21 @@ function RespondSurvey() {
               <input type="radio" name={currentQuestion.id} checked={answers[currentQuestion.id] === opt} onChange={() => setAnswer(currentQuestion.id, opt)} />{opt}
             </label>
           ))}
-          {currentQuestion.type === "multi" && currentQuestion.options.map(opt => (
-            <label key={opt} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 8, borderRadius: 10, border: `1px solid ${(answers[currentQuestion.id] || []).includes(opt) ? BLUE : LINE}`, background: (answers[currentQuestion.id] || []).includes(opt) ? "#EEF2F6" : "#fff", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: INK, cursor: "pointer" }}
-              onClick={() => toggleMulti(currentQuestion.id, opt)}>
-              <input type="checkbox" checked={(answers[currentQuestion.id] || []).includes(opt)} onChange={() => toggleMulti(currentQuestion.id, opt)} />{opt}
-            </label>
-          ))}
+          {currentQuestion.type === "multi" && currentQuestion.max > 0 && (
+            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, color: BLUE_SOFT, marginTop: -6, marginBottom: 10 }}>
+              Marque até {currentQuestion.max} · {(answers[currentQuestion.id] || []).length} de {currentQuestion.max}
+            </div>
+          )}
+          {currentQuestion.type === "multi" && currentQuestion.options.map(opt => {
+            const marcadas = answers[currentQuestion.id] || [];
+            const bloqueada = currentQuestion.max > 0 && marcadas.length >= currentQuestion.max && !marcadas.includes(opt);
+            return (
+              <label key={opt} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 8, borderRadius: 10, border: `1px solid ${marcadas.includes(opt) ? BLUE : LINE}`, background: marcadas.includes(opt) ? "#EEF2F6" : "#fff", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: INK, cursor: bloqueada ? "not-allowed" : "pointer", opacity: bloqueada ? 0.45 : 1 }}
+                onClick={() => toggleMulti(currentQuestion.id, opt, currentQuestion.max)}>
+                <input type="checkbox" checked={marcadas.includes(opt)} disabled={bloqueada} onChange={() => toggleMulti(currentQuestion.id, opt, currentQuestion.max)} />{opt}
+              </label>
+            );
+          })}
         </div>
       )}
 
@@ -1355,15 +1415,6 @@ function PointsExchange() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [balance, setBalance] = useState(null);
-  const [rewards, setRewards] = useState(null);
-  const [redeemingId, setRedeemingId] = useState(null);
-  const [redeemMessage, setRedeemMessage] = useState("");
-
-  const loadRewards = useCallback(async () => {
-    const { data } = await supabase.from("rewards").select("*").eq("active", true).order("points_cost", { ascending: true });
-    setRewards(data || []);
-  }, []);
-
   const loadBalance = useCallback(async (tk) => {
     const res = await fetch("/api/points-balance", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tk }),
@@ -1401,7 +1452,7 @@ function PointsExchange() {
         setError(data.error || "Código incorreto.");
       } else {
         setToken(data.token);
-        await Promise.all([loadBalance(data.token), loadRewards()]);
+        await loadBalance(data.token);
         setStep("balance");
       }
     } catch {
@@ -1410,33 +1461,13 @@ function PointsExchange() {
     setLoading(false);
   };
 
-  const redeem = async (rewardId) => {
-    setRedeemingId(rewardId); setRedeemMessage(""); setError("");
-    try {
-      const res = await fetch("/api/redeem-reward", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, rewardId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setRedeemMessage(data.error || "Não foi possível resgatar.");
-      } else {
-        setBalance(data.newBalance);
-        setRedeemMessage(`Resgatado: ${data.rewardName}! Nossa equipe vai entrar em contato com as instruções.`);
-        await loadRewards();
-      }
-    } catch {
-      setRedeemMessage("Erro de conexão. Tente novamente.");
-    }
-    setRedeemingId(null);
-  };
-
   return (
     <PublicLayout>
-      <PageMeta title="Troque seus pontos" description="Confira seu saldo de pontos e troque por vouchers dos parceiros do Índice ABC." />
+      <PageMeta title="Meus pontos" description="Confira seu saldo de pontos ganhos ao responder as pesquisas do Índice ABC." />
       <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px" }}>
-        <h1 style={{ fontFamily: "'Newsreader', serif", fontSize: 24, color: INK, margin: "4px 0 6px" }}>Troque seus pontos</h1>
+        <h1 style={{ fontFamily: "'Newsreader', serif", fontSize: 24, color: INK, margin: "4px 0 6px" }}>Meus pontos</h1>
         <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, color: BLUE_SOFT, marginBottom: 20 }}>
-          Confira seu saldo de pontos ganhos ao responder nossas pesquisas, e troque por vouchers dos nossos parceiros.
+          Confira seu saldo de pontos ganhos ao responder nossas pesquisas. Os pontos se acumulam a cada pesquisa respondida.
         </p>
 
         {step === "email" && (
@@ -1477,32 +1508,9 @@ function PointsExchange() {
               <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: GOLD_SOFT }}>pontos disponíveis</div>
             </div>
 
-            {redeemMessage && (
-              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: redeemMessage.startsWith("Resgatado") ? "#3E7A52" : "#8A3B3B", background: redeemMessage.startsWith("Resgatado") ? "#E5F1E9" : "#FBF0EE", border: `1px solid ${redeemMessage.startsWith("Resgatado") ? "#B9DBC4" : "#E3CBCB"}`, borderRadius: 8, padding: 12, marginBottom: 14 }}>
-                {redeemMessage}
-              </div>
-            )}
-
-            <div style={{ fontFamily: "'Newsreader', serif", fontSize: 17, color: INK, marginBottom: 10, fontStyle: "italic" }}>Recompensas disponíveis</div>
-
-            {rewards === null ? <Loader2 className="spin" size={18} color={BLUE_SOFT} /> : rewards.length === 0 ? (
-              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: BLUE_SOFT, textAlign: "center", padding: 20 }}>Nenhuma recompensa disponível no momento.</div>
-            ) : rewards.map(r => {
-              const canRedeem = balance !== null && balance >= r.points_cost && (r.quantity_available == null || r.quantity_available > 0);
-              return (
-                <div key={r.id} style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 10, padding: 16, marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <div>
-                    <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600, fontSize: 14, color: INK }}>{r.name}</div>
-                    {r.partner_name && <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: GOLD }}>{r.partner_name}</div>}
-                    {r.description && <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, color: BLUE_SOFT, marginTop: 3 }}>{r.description}</div>}
-                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: BLUE_SOFT, marginTop: 4 }}>{r.points_cost} pontos</div>
-                  </div>
-                  <Button variant={canRedeem ? "gold" : "ghost"} disabled={!canRedeem || redeemingId === r.id} onClick={() => redeem(r.id)} style={{ flexShrink: 0 }}>
-                    {redeemingId === r.id ? <Loader2 size={14} className="spin" /> : canRedeem ? "Resgatar" : "Saldo insuficiente"}
-                  </Button>
-                </div>
-              );
-            })}
+            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: BLUE_SOFT, background: "#fff", border: `1px solid ${LINE}`, borderRadius: 10, padding: 16, lineHeight: 1.55 }}>
+              Seus pontos ficam guardados no seu e-mail e se acumulam a cada pesquisa. Continue respondendo — quando houver novidades sobre o programa, avisamos por aqui.
+            </div>
           </>
         )}
       </div>
@@ -1517,7 +1525,6 @@ function HomePage() {
   const [surveyCounts, setSurveyCounts] = useState({});
   const [upcoming, setUpcoming] = useState(null);
   const [highlight, setHighlight] = useState(null);
-  const [exampleReward, setExampleReward] = useState(null);
   const [surveysByCity, setSurveysByCity] = useState({});
   const [activeCount, setActiveCount] = useState(null);
   const [publishedByCity, setPublishedByCity] = useState({});
@@ -1536,7 +1543,6 @@ function HomePage() {
         { data: activeData },
         { data: upcomingData },
         { data: highlightData },
-        { data: rewardData },
         { data: allSurveys },
         { data: accountsData },
         { data: indicesData },
@@ -1545,7 +1551,6 @@ function HomePage() {
         supabase.from("surveys").select("id, title, city, points, quotas, questions").eq("status", "ativa").order("created_at", { ascending: false }).limit(4),
         supabase.from("upcoming_surveys").select("*").order("created_at", { ascending: false }).limit(2),
         supabase.from("surveys").select("id, title, highlight_stat, highlight_label").eq("published", true).not("highlight_stat", "is", null).order("created_at", { ascending: false }).limit(1),
-        supabase.from("rewards").select("name, partner_name, points_cost").eq("active", true).order("points_cost", { ascending: true }).limit(1),
         supabase.from("surveys").select("city, status, published"),
         supabase.from("public_accounts").select("*").order("receita", { ascending: false }),
         supabase.from("indices").select("*").order("created_at", { ascending: false }),
@@ -1554,11 +1559,14 @@ function HomePage() {
       setActiveSurveys(activeData || []);
       setUpcoming(upcomingData || []);
       setHighlight(highlightData && highlightData[0] ? highlightData[0] : null);
-      setExampleReward(rewardData && rewardData[0] ? rewardData[0] : null);
       const inField = {}, published = {};
       (allSurveys || []).forEach(s => {
-        if (s.status === "ativa") inField[s.city] = (inField[s.city] || 0) + 1;
-        if (s.published) published[s.city] = (published[s.city] || 0) + 1;
+        // pesquisa regional (Grande ABC) conta para as 7 cidades
+        const cidades = s.city === REGIAO_ABC ? ABC_CITIES : [s.city];
+        cidades.forEach(c => {
+          if (s.status === "ativa") inField[c] = (inField[c] || 0) + 1;
+          if (s.published) published[c] = (published[c] || 0) + 1;
+        });
       });
       setSurveysByCity(inField);
       setActiveCount((allSurveys || []).filter(x => x.status === "ativa").length);
@@ -1587,7 +1595,7 @@ function HomePage() {
 
   const FAQ = [
     { q: "Minhas respostas são anônimas?", a: "Sim. Não pedimos nome nem e-mail para responder — só se você quiser participar do programa de pontos depois." },
-    { q: "Como funcionam os pontos?", a: "Cada pesquisa vale alguns pontos. Você troca por vouchers e descontos de comércios parceiros do Grande ABC." },
+    { q: "Como funcionam os pontos?", a: "Cada pesquisa respondida vale alguns pontos, que ficam acumulados no seu saldo. Para ver quanto você tem, acesse Meus pontos com o seu e-mail." },
     { q: "Quem pode responder?", a: "Qualquer morador do Grande ABC. Cada pesquisa tem cotas por idade, sexo e cidade, definidas pelo Censo IBGE." },
     { q: "Como sei que os dados são confiáveis?", a: "Seguimos amostragem estatística real, com coleta em dobro e exclusão de respostas suspeitas antes de qualquer publicação." },
   ];
@@ -1680,9 +1688,10 @@ function HomePage() {
               ["7", "Municípios cobertos"],
               [(totalPop / 1e6).toFixed(2).replace(".", ",") + " mi", "População da região"],
               [activeCount === null ? "…" : activeCount, "Pesquisas em campo"],
-              [totalResponses === null ? "…" : totalResponses.toLocaleString("pt-BR"), "Respostas coletadas"],
+              // Só mostra o total de respostas depois que houver alguma — "0" em destaque passa impressão de site parado.
+              totalResponses ? [totalResponses.toLocaleString("pt-BR"), "Respostas coletadas"] : null,
               [activeSurveys && activeSurveys[0] ? (activeSurveys[0].points || 5) : 5, "Pontos por pesquisa"],
-            ].map(([v, l]) => (
+            ].filter(Boolean).map(([v, l]) => (
               <div key={l}>
                 <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 18, color: GOLD_SOFT }}>{v}</div>
                 <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: "#B7C6D8" }}>{l}</div>
@@ -1699,13 +1708,13 @@ function HomePage() {
         ) : (
           <div className="ix-panel">
             <div className="ix-tile ix-tile-top ix-s4">
-              {tileHead("Receita do Grande ABC", "AO VIVO")}
+              {tileHead("Receita do Grande ABC", "ESTIMATIVA")}
               <div style={bigNumber}>{fmtBRL(liveReceita)}</div>
               <div style={small}>projeção a partir do TCE-SP</div>
               {spark(BLUE, "0,30 30,27 60,25 90,20 120,17 150,12 200,4")}
             </div>
             <div className="ix-tile ix-tile-top ix-s4">
-              {tileHead("Despesa do Grande ABC", "AO VIVO")}
+              {tileHead("Despesa do Grande ABC", "ESTIMATIVA")}
               <div style={bigNumber}>{fmtBRL(liveDespesa)}</div>
               <div style={small}>projeção a partir do TCE-SP</div>
               {spark(GOLD, "0,31 30,27 60,23 90,19 120,14 150,9 200,2")}
@@ -1854,8 +1863,8 @@ function HomePage() {
                 {kick("Instituto Índice ABC")}
                 <div style={{ marginTop: 8 }}>
                   {kv("Pesquisas em campo", surveysByCity[city.city] || 0)}
-                  {kv("Resultados publicados", publishedByCity[city.city] || 0)}
-                  {kv("Índices compilados", indicesByCity[city.city] || 0)}
+                  {publishedByCity[city.city] > 0 && kv("Resultados publicados", publishedByCity[city.city])}
+                  {indicesByCity[city.city] > 0 && kv("Índices compilados", indicesByCity[city.city])}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
                   {surveysByCity[city.city] ? (
@@ -2001,13 +2010,8 @@ function HomePage() {
           <div style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column" }}>
             {kick("Programa de pontos")}
             <div style={{ fontFamily: "'Newsreader', serif", fontSize: 22, fontWeight: 500, color: INK, margin: "8px 0" }}>Responda e ganhe pontos</div>
-            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, color: BLUE_SOFT, marginBottom: 14 }}>Troque por vouchers e descontos de comércios parceiros do Grande ABC.</div>
-            {exampleReward && (
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: GOLD, marginBottom: 16 }}>
-                Ex: {exampleReward.name}{exampleReward.partner_name ? ` · ${exampleReward.partner_name}` : ""} · {exampleReward.points_cost} pontos
-              </div>
-            )}
-            <a href={pointsPageUrl()} style={{ marginTop: "auto", textDecoration: "none", alignSelf: "flex-start" }}><Button variant="ghost" style={{ padding: "8px 14px", fontSize: 13 }}>Troque seus pontos</Button></a>
+            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, color: BLUE_SOFT, marginBottom: 14 }}>A cada pesquisa respondida, os pontos se acumulam no seu saldo.</div>
+            <a href={pointsPageUrl()} style={{ marginTop: "auto", textDecoration: "none", alignSelf: "flex-start" }}><Button variant="ghost" style={{ padding: "8px 14px", fontSize: 13 }}>Ver meus pontos</Button></a>
           </div>
           <div style={{ background: BLUE, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column" }}>
             {kick("Para empresas")}
@@ -2031,7 +2035,7 @@ function HomePage() {
 
         {mostRecentAsOf && (
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: MUTED, marginTop: 28 }}>
-            Contas públicas: consolidado oficial do TCE-SP de {new Date(mostRecentAsOf + "T00:00:00").toLocaleDateString("pt-BR")}; os valores “ao vivo” são uma projeção a partir dele. População: IBGE, Censo 2022.
+            Contas públicas: consolidado oficial do TCE-SP de {new Date(mostRecentAsOf + "T00:00:00").toLocaleDateString("pt-BR")}; os valores marcados como “estimativa” são uma projeção linear a partir dele, não dados oficiais. População: IBGE, Censo 2022.
           </p>
         )}
       </div>
@@ -2383,6 +2387,137 @@ function PublicIndicesPage() {
   );
 }
 
+// Nome de cada tipo de publicação que o radar encontra nos diários.
+const RADAR_TIPOS = {
+  contrato: "Contrato",
+  aditamento: "Aditamento",
+  apostilamento: "Apostilamento",
+  dispensa: "Dispensa de licitação",
+  inexigibilidade: "Inexigibilidade",
+};
+
+function RadarPage() {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("todos"); // todos | alertas | um dos RADAR_TIPOS
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      const { data, error } = await supabase.from("radar_contratos")
+        .select("id, city, published_on, edition, tipo, empresa, cnpj, valor, objeto, alerta, pdf_url")
+        .gte("published_on", desde)
+        .order("published_on", { ascending: false })
+        .order("valor", { ascending: false, nullsFirst: false })
+        .limit(500);
+      if (error) setError("Não foi possível carregar o radar agora.");
+      setItems(data || []);
+    })();
+  }, []);
+
+  const all = items || [];
+  const q = normalizeText(query.trim());
+  const shown = all.filter(i =>
+    (filter === "todos" || (filter === "alertas" ? i.alerta : i.tipo === filter)) &&
+    (!q || normalizeText(`${i.empresa} ${i.objeto} ${i.cnpj || ""}`).includes(q))
+  );
+  const tiposPresentes = Object.keys(RADAR_TIPOS).filter(t => all.some(i => i.tipo === t));
+
+  // KPIs dos últimos 30 dias
+  const desde30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const recent = all.filter(i => i.published_on >= desde30);
+  const totalValor = recent.reduce((s, i) => s + (Number(i.valor) || 0), 0);
+  const maior = recent.reduce((m, i) => (Number(i.valor) || 0) > (Number(m?.valor) || 0) ? i : m, null);
+  const ultimo = all[0]?.published_on;
+  const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("pt-BR");
+
+  const kpi = (label, value, note, color) => (
+    <div style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, padding: "18px 20px", boxShadow: "0 10px 30px rgba(15,46,82,.08)", minWidth: 0 }}>
+      <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT }}>{label}</div>
+      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 24, fontWeight: 500, color: color || BLUE, marginTop: 6, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
+      <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: MUTED, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{note}</div>
+    </div>
+  );
+
+  const chip = (key, label) => (
+    <button key={key} className={`ix-chip${filter === key ? " on" : ""}`} onClick={() => setFilter(key)}>{label}</button>
+  );
+
+  return (
+    <PublicLayout>
+      <PageMeta title="Radar dos Diários" description="Contratos, aditamentos e dispensas de licitação publicados nos diários oficiais do Grande ABC." />
+
+      <div className="ix-grid-bg" style={{ background: BLUE, color: "#fff", padding: "40px 0 84px" }}>
+        <div className="ix-wrap">
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, letterSpacing: "0.06em", textTransform: "uppercase", color: GOLD }}>Transparência · Diários oficiais</div>
+          <h1 style={{ fontFamily: "'Newsreader', serif", fontWeight: 500, fontSize: 42, margin: "10px 0 8px" }}>Radar dos Diários</h1>
+          <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 15, color: GOLD_SOFT, maxWidth: "60ch" }}>
+            Contratos, aditamentos e dispensas de licitação publicados nos diários oficiais, lidos automaticamente todos os dias.
+          </div>
+        </div>
+      </div>
+
+      <div className="ix-wrap" style={{ marginTop: -44, position: "relative", paddingBottom: 60 }}>
+        {items === null ? (
+          <div style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, padding: 40, textAlign: "center" }}><Loader2 className="spin" size={18} color={BLUE_SOFT} /></div>
+        ) : (
+          <>
+            <div className="ix-kpis">
+              {kpi("Publicações", recent.length.toLocaleString("pt-BR"), "nos últimos 30 dias")}
+              {kpi("Valor somado", fmtBRL(totalValor), "nos últimos 30 dias")}
+              {kpi("Alertas", recent.filter(i => i.alerta).length.toLocaleString("pt-BR"), "sem licitação ou acima de R$ 1 mi", RED)}
+              {kpi("Maior valor", maior ? fmtBRL(maior.valor) : "—", maior ? maior.empresa : "nos últimos 30 dias")}
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 24 }}>
+              {chip("todos", "Todos")}
+              {chip("alertas", "⚠ Alertas")}
+              {tiposPresentes.map(t => chip(t, RADAR_TIPOS[t]))}
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar empresa, CNPJ ou objeto" style={{ marginLeft: "auto", flex: "1 1 220px", maxWidth: 320, font: "13px 'IBM Plex Sans', sans-serif", padding: "9px 14px", borderRadius: 999, border: `1px solid ${LINE}`, background: "#fff", color: INK }} />
+            </div>
+
+            <div style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, marginTop: 16 }}>
+              {error ? (
+                <div style={{ padding: 28, fontSize: 13.5, color: RED }}>{error}</div>
+              ) : shown.length === 0 ? (
+                <div style={{ padding: 28, fontSize: 13.5, color: BLUE_SOFT }}>
+                  {all.length === 0 ? "O radar ainda não coletou nenhuma publicação." : "Nenhuma publicação com esse filtro."}
+                </div>
+              ) : shown.map((i, n) => (
+                <div key={i.id} style={{ padding: "18px 20px", borderTop: n === 0 ? "none" : `1px solid ${LINE_SOFT}` }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: BLUE_SOFT }}>
+                    <span>{fmtDate(i.published_on)}</span>
+                    <span>·</span>
+                    <span>{i.city}</span>
+                    <span style={{ textTransform: "uppercase", letterSpacing: "0.05em", color: GOLD }}>{RADAR_TIPOS[i.tipo] || i.tipo}</span>
+                    {i.alerta && <span style={{ background: "#F6E3E1", color: RED, borderRadius: 999, padding: "2px 8px", fontWeight: 600 }}>⚠ {i.tipo === "dispensa" || i.tipo === "inexigibilidade" ? "sem licitação" : "valor alto"}</span>}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap", marginTop: 6 }}>
+                    <div style={{ fontFamily: "'Newsreader', serif", fontSize: 17, fontWeight: 500, color: INK, minWidth: 0, flex: "1 1 260px" }}>{i.empresa}</div>
+                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 17, color: BLUE, whiteSpace: "nowrap" }}>{i.valor != null ? fmtBRL(i.valor) : "—"}</div>
+                  </div>
+                  {i.objeto && <div style={{ fontSize: 13, color: INK, marginTop: 6, lineHeight: 1.5 }}>{i.objeto}</div>}
+                  <div style={{ fontSize: 11.5, color: BLUE_SOFT, marginTop: 8 }}>
+                    {i.cnpj && <>CNPJ {i.cnpj} · </>}
+                    {i.pdf_url && <a href={i.pdf_url} target="_blank" rel="noopener noreferrer" style={{ color: BLUE_SOFT, textDecoration: "underline" }}>Ver no diário oficial{i.edition ? ` (ed. ${i.edition})` : ""}</a>}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: BLUE_SOFT, background: "#fff", border: `1px solid ${LINE}`, borderRadius: 8, padding: "12px 14px", lineHeight: 1.6, marginTop: 20 }}>
+              Os dados são extraídos automaticamente dos diários oficiais (via Querido Diário) e podem conter erros de leitura — confira sempre no link do diário.
+              Por enquanto o radar cobre São Bernardo do Campo; as outras cidades entram em breve.
+              {ultimo && <> Última publicação lida: {fmtDate(ultimo)}.</>}
+            </div>
+          </>
+        )}
+      </div>
+    </PublicLayout>
+  );
+}
+
 function PublicAccountsPage() {
   const [accounts, setAccounts] = useState(null);
 
@@ -2475,7 +2610,7 @@ function PublicAccountsPage() {
             </div>
 
             <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, background: "#fff", border: `1px solid ${LINE}`, borderLeft: `3px solid ${GOLD}`, borderRadius: 8, padding: "12px 16px", lineHeight: 1.6, marginTop: 16, maxWidth: 900 }}>
-              A tabela mostra o <b>consolidado oficial</b> mais recente, de {asOfLabel}. A faixa fixa no rodapé do site mostra uma <b>projeção ao vivo</b> estimada a partir desses valores — por isso os números são diferentes. Fontes:{" "}
+              A tabela mostra o <b>consolidado oficial</b> mais recente, de {asOfLabel}. A faixa fixa no rodapé do site mostra uma <b>estimativa</b> projetada a partir desses valores — por isso os números são diferentes. Fontes:{" "}
               <a href="https://transparencia.tce.sp.gov.br" target="_blank" rel="noopener noreferrer" style={{ color: BLUE, fontWeight: 600 }}>transparencia.tce.sp.gov.br</a> · População: IBGE, Censo 2022.
             </div>
           </>
@@ -3665,7 +3800,7 @@ function SurveyMapView({ survey, onBack }) {
         if (cancelled) return;
         try {
           const result = await new Promise((resolve, reject) => {
-            geocoder.geocode({ address: `${label}, ${surveyCity}, SP, Brasil` }, (res, status) => {
+            geocoder.geocode({ address: surveyCity === REGIAO_ABC ? `${label}, Grande ABC, SP, Brasil` : `${label}, ${surveyCity}, SP, Brasil` }, (res, status) => {
               if (status === "OK" && res[0]) resolve(res[0]);
               else reject(status);
             });
@@ -3792,6 +3927,7 @@ export default function App() {
   const isResults = isResultsPage();
   const isAccounts = isAccountsPage();
   const isIndices = isIndicesPage();
+  const isRadar = isRadarPage();
   const isAdmin = isAdminPage();
   const [session, setSession] = useState(undefined); // undefined = carregando
   const [view, setView] = useState("list");
@@ -3871,6 +4007,11 @@ export default function App() {
   // Índices — curadoria de dados de terceiros, sem login
   if (isIndices) {
     return <div style={{ minHeight: "100vh", background: PAPER, fontFamily: "'IBM Plex Sans', sans-serif" }}>{globalStyle}<PublicIndicesPage /></div>;
+  }
+
+  // Radar dos Diários Oficiais — contratos coletados pelo radar/coletar.py, sem login
+  if (isRadar) {
+    return <div style={{ minHeight: "100vh", background: PAPER, fontFamily: "'IBM Plex Sans', sans-serif" }}>{globalStyle}<RadarPage /></div>;
   }
 
   // Qualquer endereço que não seja uma rota conhecida nem o admin
