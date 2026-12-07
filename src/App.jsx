@@ -295,6 +295,19 @@ async function fetchSurveyByRef(ref, columns = "*") {
     .limit(1).single();
 }
 
+// Dados públicos via /api/publico (guardados no cache da Vercel, perto do visitante).
+// Se a rota falhar ou não existir (ex.: "npm run dev" local), devolve null e
+// quem chamou consulta o Supabase direto, como antes.
+const _publico = {};
+function lerPublico(tipo) {
+  if (!_publico[tipo]) {
+    _publico[tipo] = fetch(`/api/publico?tipo=${tipo}`)
+      .then(r => (r.ok && (r.headers.get("content-type") || "").includes("json") ? r.json() : null))
+      .catch(() => null);
+  }
+  return _publico[tipo];
+}
+
 // Lê a URL atual (formato novo ou antigo) e diz qual página mostrar.
 function parseRoute() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -484,6 +497,12 @@ function SiteHeader() {
 
   useEffect(() => {
     (async () => {
+      const pub = await lerPublico("contas");
+      if (pub) {
+        const datas = pub.accounts.map(a => a.as_of).filter(Boolean).sort();
+        if (datas.length) setAsOf(datas[datas.length - 1]);
+        return;
+      }
       const { data } = await supabase.from("public_accounts").select("as_of").order("as_of", { ascending: false }).limit(1);
       if (data && data[0]) setAsOf(data[0].as_of);
     })();
@@ -590,6 +609,8 @@ function FixedAccountsTicker() {
 
   useEffect(() => {
     (async () => {
+      const pub = await lerPublico("contas");
+      if (pub) { setAccounts(pub.accounts); return; }
       const { data } = await supabase.from("public_accounts").select("*").order("receita", { ascending: false });
       setAccounts(data || []);
     })();
@@ -1555,6 +1576,7 @@ function HomePage() {
 
   useEffect(() => {
     (async () => {
+      const pub = await lerPublico("inicio");
       const [
         { count: respCount },
         { data: activeData },
@@ -1563,7 +1585,10 @@ function HomePage() {
         { data: allSurveys },
         { data: accountsData },
         { data: indicesData },
-      ] = await Promise.all([
+      ] = pub ? [
+        { count: pub.totalResponses }, { data: pub.activeSurveys }, { data: pub.upcoming }, { data: pub.highlight },
+        { data: pub.allSurveys }, { data: pub.accounts }, { data: pub.indices },
+      ] : await Promise.all([
         supabase.from("responses").select("id", { count: "exact", head: true }),
         supabase.from("surveys").select("id, title, city, points, quotas, questions").eq("status", "ativa").order("created_at", { ascending: false }).limit(4),
         supabase.from("upcoming_surveys").select("*").order("created_at", { ascending: false }).limit(2),
@@ -1595,6 +1620,7 @@ function HomePage() {
       setIndicesByCity(idxCity);
 
       // Quantas respostas cada pesquisa aberta já tem, pra barra de cotas
+      if (pub) { setSurveyCounts(pub.surveyCounts || {}); return; }
       const counts = {};
       await Promise.all((activeData || []).map(async s => {
         const { data } = await supabase.rpc("get_quota_counts", { p_survey_id: s.id });
@@ -2168,7 +2194,8 @@ function PublishedResultsList() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
+      const pub = await lerPublico("pesquisas");
+      const { data } = pub ? { data: pub.surveys } : await supabase
         .from("surveys")
         .select("id, title, description, city, points, status, published, created_at")
         .or("status.eq.ativa,published.eq.true")
@@ -2321,6 +2348,8 @@ function PublicIndicesPage() {
   useEffect(() => {
     if (!selectedCity) { setIndices(null); return; }
     (async () => {
+      const pub = await lerPublico("indices");
+      if (pub) { setIndices(pub.indices.filter(i => i.city === selectedCity)); return; }
       const { data } = await supabase.from("indices").select("*").eq("city", selectedCity).order("created_at", { ascending: false });
       setIndices(data || []);
     })();
@@ -2417,6 +2446,8 @@ function RadarPage() {
 
   useEffect(() => {
     (async () => {
+      const pub = await lerPublico("radar");
+      if (pub) { setItems(pub.items); return; }
       const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
       const { data, error } = await supabase.from("radar_contratos")
         .select("id, city, published_on, edition, tipo, empresa, cnpj, valor, objeto, alerta, pdf_url")
@@ -2536,6 +2567,8 @@ function PublicAccountsPage() {
 
   useEffect(() => {
     (async () => {
+      const pub = await lerPublico("contas");
+      if (pub) { setAccounts(pub.accounts); return; }
       const { data } = await supabase.from("public_accounts").select("*").order("receita", { ascending: false });
       setAccounts(data || []);
     })();
