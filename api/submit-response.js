@@ -8,8 +8,11 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-function hashIp(ip, surveyId) {
-  const salt = process.env.IP_HASH_SALT || "indice-abc-salt";
+// O IP nunca é guardado: só um hash dele com um "sal" secreto (IP_HASH_SALT na Vercel).
+// Até 07/12/2026 o sal era um valor fixo no código; os hashes gravados antes disso
+// continuam sendo conferidos com o sal antigo, pra quem já respondeu não responder de novo.
+const SAL_ANTIGO = "indice-abc-salt";
+function hashIp(ip, surveyId, salt = process.env.IP_HASH_SALT || SAL_ANTIGO) {
   return crypto.createHash("sha256").update(`${salt}:${surveyId}:${ip}`).digest("hex");
 }
 
@@ -40,16 +43,17 @@ export default async function handler(req, res) {
     const country = req.headers["x-vercel-ip-country"] || null;
 
     const ipHash = hashIp(ip, surveyId);
+    const hashes = [...new Set([ipHash, hashIp(ip, surveyId, SAL_ANTIGO)])];
 
-    // Verifica se esse IP já respondeu esta pesquisa
+    // Verifica se esse IP já respondeu esta pesquisa (com o sal atual ou o antigo)
     const { data: existing } = await supabaseAdmin
       .from("response_ips")
       .select("id")
       .eq("survey_id", surveyId)
-      .eq("ip_hash", ipHash)
-      .maybeSingle();
+      .in("ip_hash", hashes)
+      .limit(1);
 
-    if (existing) {
+    if (existing && existing.length) {
       return res.status(409).json({ error: "Já existe uma resposta registrada para esta pesquisa a partir desta conexão." });
     }
 
