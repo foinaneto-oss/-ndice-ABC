@@ -1,0 +1,34 @@
+{
+  "name": "indice-abc-videos",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dados": "node buscar-dados.mjs",
+    "narracao": "node gerar-narracao.mjs",
+    "estudio": "remotion studio src/index.js",
+    "render:ep1": "remotion render src/index.js Ep1-ReceitaPorHabitante saida/ep1-receita-por-habitante.mp4 && remotion still src/index.js Ep1-ReceitaPorHabitante saida/capa-ep1-receita-por-habitante.png --frame=250",
+    "render:cidades": "node renderizar-cidades.mjs",
+    "render:ep2": "remotion render src/index.js Ep2-Desigualdade saida/ep2-desigualdade.mp4 && remotion still src/index.js Ep2-Desigualdade saida/capa-ep2-desigualdade.png --frame=60",
+    "render:ep3": "remotion render src/index.js Ep3-Desemprego saida/ep3-desemprego.mp4 && remotion still src/index.js Ep3-Desemprego saida/capa-ep3-desemprego.png --frame=300",
+    "masterizar": "node masterizar.mjs",
+    "render:tudo": "npm run render:ep1 && npm run render:ep2 && npm run render:ep3 && npm run render:ep4 && npm run render:ep5 && npm run render:ep6 && npm run render:ep7 && npm run render:ep8 && npm run render:ep9 && npm run render:cidades && npm run masterizar",
+    "render:ep4": "remotion render src/index.js Ep4-Seguranca saida/ep4-seguranca.mp4 && remotion still src/index.js Ep4-Seguranca saida/capa-ep4-seguranca.png --frame=40",
+    "render:ep5": "remotion render src/index.js Ep5-Educacao saida/ep5-educacao.mp4 && remotion still src/index.js Ep5-Educacao saida/capa-ep5-educacao.png --frame=40",
+    "render:ep6": "remotion render src/index.js Ep6-SaudeInfantil saida/ep6-saude-infantil.mp4 && remotion still src/index.js Ep6-SaudeInfantil saida/capa-ep6-saude-infantil.png --frame=40",
+    "render:ep7": "remotion render src/index.js Ep7-GravidezAdolescencia saida/ep7-gravidez-adolescencia.mp4 && remotion still src/index.js Ep7-GravidezAdolescencia saida/capa-ep7-gravidez-adolescencia.png --frame=60",
+    "render:ep8": "remotion render src/index.js Ep8-PibHabitante saida/ep8-pib-habitante.mp4 && remotion still src/index.js Ep8-PibHabitante saida/capa-ep8-pib-habitante.png --frame=40",
+    "render:ep9": "remotion render src/index.js Ep9-Saneamento saida/ep9-saneamento.mp4 && remotion still src/index.js Ep9-Saneamento saida/capa-ep9-saneamento.png --frame=70",
+    "render:carrosseis": "node renderizar-carrosseis.mjs",
+    "render:contagens": "node renderizar-contagens.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.544",
+    "@remotion/google-fonts": "4.0.544",
+    "@remotion/media-utils": "^4.0.544",
+    "d3-geo": "3.1.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.544"
+  }
+}

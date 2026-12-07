@@ -1,0 +1,148 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "results",
+          "value": "1"
+        },
+        {
+          "type": "query",
+          "key": "survey",
+          "value": "(?<sid>[0-9a-fA-F-]{36})"
+        }
+      ],
+      "destination": "/resultados/:sid",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "s",
+          "value": "(?<sid>[0-9a-fA-F-]{36})"
+        }
+      ],
+      "destination": "/pesquisa/:sid",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "results",
+          "value": "1"
+        }
+      ],
+      "destination": "/pesquisas",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "contas",
+          "value": "1"
+        }
+      ],
+      "destination": "/contas-publicas",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "indices",
+          "value": "1"
+        }
+      ],
+      "destination": "/indices",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "about",
+          "value": "1"
+        }
+      ],
+      "destination": "/sobre",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "partners",
+          "value": "1"
+        }
+      ],
+      "destination": "/parceiros",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "privacy",
+          "value": "1"
+        }
+      ],
+      "destination": "/privacidade",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "points",
+          "value": "1"
+        }
+      ],
+      "destination": "/pontos",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "radar",
+          "value": "1"
+        }
+      ],
+      "destination": "/radar",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "admin",
+          "value": "1"
+        }
+      ],
+      "destination": "/admin",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/).*)",
+      "destination": "/app.html"
+    }
+  ],
+  "trailingSlash": false
+}

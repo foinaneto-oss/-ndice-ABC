@@ -1,0 +1,13 @@
+{
+ "fonte": "IBGE, Estimativas da População 2026 (SIDRA tabela 6579, variável 9324)",
+ "ano": 2026,
+ "cidades": {
+  "Santo André": 784290,
+  "São Bernardo do Campo": 842558,
+  "São Caetano do Sul": 173216,
+  "Diadema": 403802,
+  "Mauá": 429064,
+  "Ribeirão Pires": 119023,
+  "Rio Grande da Serra": 45331
+ }
+}

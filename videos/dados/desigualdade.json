@@ -1,0 +1,386 @@
+{
+ "fonte": "Mapa da Desigualdade 2026 da Região Metropolitana de São Paulo (Rede Nossa São Paulo e Instituto Cidades Sustentáveis)",
+ "fonteUrl": "https://institutocidadessustentaveis.shinyapps.io/md-rmsp-app/",
+ "consultadoEm": "2026-11-17",
+ "municipios": 39,
+ "observacao": "Idade média ao morrer = média da idade das pessoas que morreram no município (não é expectativa de vida). Posição = lugar entre os 39 municípios no indicador; no ranking geral, 1º é o melhor.",
+ "cidades": {
+  "São Caetano do Sul": {
+   "idadeMorrer": 76.2,
+   "favelas": 0,
+   "rankingGeral": 1,
+   "pontos": 29,
+   "desemprego": 4.33,
+   "desempregoPos": 1,
+   "desempregoJovens": 8.64,
+   "desempregoJovensPos": 3,
+   "homicidios": 1.21,
+   "homicidiosPos": 2,
+   "mulheresMortas": 0,
+   "mulheresMortasPos": 1,
+   "analfabetismo": 1.16,
+   "analfabetismoPos": 1,
+   "internetEscolas": 40.79,
+   "internetEscolasPos": 38,
+   "mortInfantil": 4.46,
+   "mortInfantilPos": 3,
+   "obesidadeInfantil": 3.29,
+   "obesidadeInfantilPos": 7,
+   "gravidezAdol": 3.05,
+   "gravidezAdolPos": 1,
+   "pibHab": 136147.1,
+   "pibHabPos": 4,
+   "esgoto": 99,
+   "esgotoPos": 3,
+   "agua": 99,
+   "aguaPos": 5
+  },
+  "Santo André": {
+   "idadeMorrer": 71.17,
+   "favelas": 13.25,
+   "rankingGeral": 11,
+   "pontos": 24.27,
+   "desemprego": 5.68,
+   "desempregoPos": 8,
+   "desempregoJovens": 11.05,
+   "desempregoJovensPos": 14,
+   "homicidios": 6.28,
+   "homicidiosPos": 18,
+   "mulheresMortas": 1.73,
+   "mulheresMortasPos": 12,
+   "analfabetismo": 2.01,
+   "analfabetismoPos": 2,
+   "internetEscolas": 72.34,
+   "internetEscolasPos": 5,
+   "mortInfantil": 8.4,
+   "mortInfantilPos": 9,
+   "obesidadeInfantil": 6.75,
+   "obesidadeInfantilPos": 31,
+   "gravidezAdol": 6.03,
+   "gravidezAdolPos": 2,
+   "pibHab": 49312.88,
+   "pibHabPos": 20,
+   "esgoto": 100,
+   "esgotoPos": 1,
+   "agua": 100,
+   "aguaPos": 1
+  },
+  "São Bernardo do Campo": {
+   "idadeMorrer": 69.19,
+   "favelas": 19.52,
+   "rankingGeral": 12,
+   "pontos": 23.78,
+   "desemprego": 6.98,
+   "desempregoPos": 25,
+   "desempregoJovens": 12.4,
+   "desempregoJovensPos": 24,
+   "homicidios": 4.44,
+   "homicidiosPos": 10,
+   "mulheresMortas": 1.6,
+   "mulheresMortasPos": 9,
+   "analfabetismo": 2.4,
+   "analfabetismoPos": 3,
+   "internetEscolas": 59.76,
+   "internetEscolasPos": 23,
+   "mortInfantil": 8.7,
+   "mortInfantilPos": 11,
+   "obesidadeInfantil": 6.37,
+   "obesidadeInfantilPos": 29,
+   "gravidezAdol": 6.41,
+   "gravidezAdolPos": 3,
+   "pibHab": 88766.77,
+   "pibHabPos": 8,
+   "esgoto": 95.02,
+   "esgotoPos": 8,
+   "agua": 98.47,
+   "aguaPos": 8
+  },
+  "Diadema": {
+   "idadeMorrer": 64.89,
+   "favelas": 22.35,
+   "rankingGeral": 23,
+   "pontos": 22.41,
+   "desemprego": 6.97,
+   "desempregoPos": 24,
+   "desempregoJovens": 12.2,
+   "desempregoJovensPos": 23,
+   "homicidios": 6.61,
+   "homicidiosPos": 19,
+   "mulheresMortas": 1.42,
+   "mulheresMortasPos": 7,
+   "analfabetismo": 3.22,
+   "analfabetismoPos": 15,
+   "internetEscolas": 66.39,
+   "internetEscolasPos": 14,
+   "mortInfantil": 12.53,
+   "mortInfantilPos": 22,
+   "obesidadeInfantil": 4.84,
+   "obesidadeInfantilPos": 18,
+   "gravidezAdol": 8.25,
+   "gravidezAdolPos": 15,
+   "pibHab": 53985.47,
+   "pibHabPos": 19,
+   "esgoto": 97.75,
+   "esgotoPos": 6,
+   "agua": 100,
+   "aguaPos": 1
+  },
+  "Mauá": {
+   "idadeMorrer": 66.06,
+   "favelas": 27.56,
+   "rankingGeral": 24,
+   "pontos": 22.22,
+   "desemprego": 7.78,
+   "desempregoPos": 31,
+   "desempregoJovens": 13.29,
+   "desempregoJovensPos": 29,
+   "homicidios": 5.26,
+   "homicidiosPos": 13,
+   "mulheresMortas": 0.9,
+   "mulheresMortasPos": 6,
+   "analfabetismo": 3.26,
+   "analfabetismoPos": 17,
+   "internetEscolas": 64.82,
+   "internetEscolasPos": 15,
+   "mortInfantil": 13.4,
+   "mortInfantilPos": 27,
+   "obesidadeInfantil": 10.48,
+   "obesidadeInfantilPos": 35,
+   "gravidezAdol": 8.65,
+   "gravidezAdolPos": 20,
+   "pibHab": 59773.04,
+   "pibHabPos": 16,
+   "esgoto": 92.61,
+   "esgotoPos": 10,
+   "agua": 96.45,
+   "aguaPos": 13
+  },
+  "Ribeirão Pires": {
+   "idadeMorrer": 69.58,
+   "favelas": 4.05,
+   "rankingGeral": 3,
+   "pontos": 27.39,
+   "desemprego": 9.37,
+   "desempregoPos": 38,
+   "desempregoJovens": 16.25,
+   "desempregoJovensPos": 38,
+   "homicidios": 3.46,
+   "homicidiosPos": 8,
+   "mulheresMortas": 0,
+   "mulheresMortasPos": 1,
+   "analfabetismo": 2.82,
+   "analfabetismoPos": 10,
+   "internetEscolas": 61.91,
+   "internetEscolasPos": 21,
+   "mortInfantil": 6.71,
+   "mortInfantilPos": 7,
+   "obesidadeInfantil": 4.16,
+   "obesidadeInfantilPos": 12,
+   "gravidezAdol": 7.38,
+   "gravidezAdolPos": 7,
+   "pibHab": 41997.84,
+   "pibHabPos": 25,
+   "esgoto": 81.47,
+   "esgotoPos": 18,
+   "agua": 89.13,
+   "aguaPos": 21
+  },
+  "Rio Grande da Serra": {
+   "idadeMorrer": 67.27,
+   "favelas": 11.76,
+   "rankingGeral": 22,
+   "pontos": 22.42,
+   "desemprego": 9.27,
+   "desempregoPos": 37,
+   "desempregoJovens": 14.73,
+   "desempregoJovensPos": 35,
+   "homicidios": 4.53,
+   "homicidiosPos": 11,
+   "mulheresMortas": 0,
+   "mulheresMortasPos": 1,
+   "analfabetismo": 4.21,
+   "analfabetismoPos": 26,
+   "internetEscolas": 54.55,
+   "internetEscolasPos": 32,
+   "mortInfantil": 8.6,
+   "mortInfantilPos": 10,
+   "obesidadeInfantil": 8.51,
+   "obesidadeInfantilPos": 34,
+   "gravidezAdol": 10.11,
+   "gravidezAdolPos": 30,
+   "pibHab": 26399.15,
+   "pibHabPos": 33,
+   "esgoto": 73.18,
+   "esgotoPos": 25,
+   "agua": 92.46,
+   "aguaPos": 15
+  }
+ },
+ "desemprego": {
+  "fonte": "IBGE, Censo Demográfico 2022 (taxa de desocupação), via Mapa da Desigualdade 2026",
+  "ano": 2022,
+  "geral": {
+   "melhor": [
+    "São Caetano do Sul",
+    4.33
+   ],
+   "pior": [
+    "Itapevi",
+    9.56
+   ],
+   "media": 6.8
+  },
+  "jovens": {
+   "faixa": "14 a 29 anos",
+   "melhor": [
+    "Francisco Morato",
+    7.42
+   ],
+   "pior": [
+    "Ribeirão Pires",
+    16.25
+   ],
+   "media": 11.8
+  }
+ },
+ "seguranca": {
+  "ano": 2023,
+  "fonte": "DataSUS/SIM (óbitos por causas externas), via Mapa da Desigualdade 2026",
+  "homicidios": {
+   "descricao": "Mortes por homicídio (CID-10 X89 a Y09, Y35 e Y36) por 100 mil habitantes",
+   "media": 6.5,
+   "capital": 2.46,
+   "pior": [
+    "Pirapora do Bom Jesus",
+    16.33
+   ],
+   "zerados": [
+    "Biritiba Mirim",
+    "São Lourenço da Serra"
+   ]
+  },
+  "mulheres": {
+   "descricao": "Indicador 'Taxa de feminicídio' do painel: mortes de mulheres por agressão (CID-10 X85–Y09) por 100 mil mulheres",
+   "media": 1.4,
+   "pior": [
+    "Juquitiba",
+    7.16
+   ],
+   "cidadesComZero": 14
+  }
+ },
+ "educacao": {
+  "analfabetismo": {
+   "ano": 2022,
+   "fonte": "IBGE, Censo Demográfico 2022",
+   "descricao": "Percentual da população analfabeta com 15 anos ou mais sobre o total da população nesta faixa etária.",
+   "media": 3.8,
+   "melhor": [
+    "São Caetano do Sul",
+    1.16
+   ],
+   "pior": [
+    "Juquitiba",
+    7.8
+   ]
+  },
+  "internetEscolas": {
+   "ano": 2024,
+   "fonte": "INEP, Censo Escolar 2024",
+   "descricao": "Número de escolas do ensino fundamental e médio com acesso à internet sobre o total de escolas públicas (%).",
+   "media": 63.6,
+   "melhor": [
+    "Guarulhos",
+    89.1
+   ],
+   "pior": [
+    "São Caetano do Sul",
+    40.79
+   ]
+  }
+ },
+ "saude": {
+  "mortInfantil": {
+   "ano": 2023,
+   "fonte": "DataSUS/SINASC e SIM",
+   "descricao": "Proporção de óbitos de crianças menores de um ano em cada mil crianças nascidas vivas de mães residentes.",
+   "media": 11.8,
+   "melhor": [
+    "Santa Isabel",
+    1.7
+   ],
+   "pior": [
+    "São Lourenço da Serra",
+    31.4
+   ]
+  },
+  "obesidadeInfantil": {
+   "ano": 2024,
+   "fonte": "DataSUS/SISVAN",
+   "descricao": "Percentual de crianças entre 0 e 5 anos classificadas com obesidade (relação peso x altura) sobre o total de crianças nesta faixa etária.",
+   "media": 5.2,
+   "melhor": [
+    "Santana de Parnaíba",
+    2.3
+   ],
+   "pior": [
+    "São Lourenço da Serra",
+    11.3
+   ]
+  },
+  "gravidezAdol": {
+   "ano": 2023,
+   "fonte": "DataSUS/SINASC",
+   "descricao": "Percentual de nascidos vivos cujas mães tinham 19 anos ou menos sobre o total de nascidos vivos de mães residentes.",
+   "media": 8.9,
+   "melhor": [
+    "São Caetano do Sul",
+    3.05
+   ],
+   "pior": [
+    "São Lourenço da Serra",
+    13.8
+   ]
+  }
+ },
+ "economia": {
+  "pibHab": {
+   "ano": 2023,
+   "fonte": "IBGE, PIB dos Municípios",
+   "descricao": "PIB municipal sobre a população total.",
+   "media": 66904,
+   "melhor": [
+    "Cajamar",
+    312708.1
+   ],
+   "pior": [
+    "Francisco Morato",
+    13549
+   ]
+  }
+ },
+ "saneamento": {
+  "esgoto": {
+   "ano": 2023,
+   "fonte": "SINISA/Ministério das Cidades",
+   "descricao": "População total atendida com esgotamento sanitário, por 100 habitantes.",
+   "media": 77.6,
+   "cidadesCom100": 3,
+   "pior": [
+    "Juquitiba",
+    19.6
+   ]
+  },
+  "agua": {
+   "ano": 2024,
+   "fonte": "SINISA/Ministério das Cidades",
+   "descricao": "População total atendida com abastecimento de água, por 100 habitantes.",
+   "media": 90.5,
+   "cidadesCom100": 11,
+   "pior": [
+    "São Lourenço da Serra",
+    49.2
+   ]
+  }
+ }
+}

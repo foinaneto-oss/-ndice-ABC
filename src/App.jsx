@@ -39,16 +39,17 @@ const ABC_CITIES = [
   "Diadema", "Mauá", "Ribeirão Pires", "Rio Grande da Serra",
 ];
 
-// População de cada cidade (IBGE, Censo 2022) — usada no painel da Início
-// e na página de Contas Públicas pra calcular receita por habitante.
+// População de cada cidade (IBGE, Estimativas da População 2026, SIDRA tabela 6579) — usada no
+// painel da Início e na página de Contas Públicas pra calcular receita por habitante.
+// Trocar pela estimativa nova quando o IBGE publicar (sai todo ano, em agosto).
 const ABC_POPULATION = {
-  "Santo André": 748919,
-  "São Bernardo do Campo": 810729,
-  "São Caetano do Sul": 165655,
-  "Diadema": 393237,
-  "Mauá": 418261,
-  "Ribeirão Pires": 115559,
-  "Rio Grande da Serra": 44170,
+  "Santo André": 784290,
+  "São Bernardo do Campo": 842558,
+  "São Caetano do Sul": 173216,
+  "Diadema": 403802,
+  "Mauá": 429064,
+  "Ribeirão Pires": 119023,
+  "Rio Grande da Serra": 45331,
 };
 
 // Nome curto e posição de cada cidade no "mapa" em blocos da Início
@@ -254,112 +255,124 @@ const mesmasCotas = (a, b) => a.length === b.length && a.every((q, i) => q.label
 
 const uid = (p = "id") => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-// URL pública de resposta: ?s=<surveyId> — não exige login
+// ---------- Rotas (links limpos) ----------
+// Endereços: /sobre, /pesquisas, /contas-publicas, /indices, /radar, /parceiros,
+// /privacidade, /pontos, /admin, /pesquisa/<titulo>-<id8> (responder) e
+// /resultados/<titulo>-<id8> (resultado publicado). Os endereços antigos
+// (?results=1, ?s=<id>…) continuam funcionando: o vercel.json redireciona e,
+// em último caso, o site entende o formato antigo e troca a barra de endereço.
+const PAGINAS = {
+  about: "/sobre", partners: "/parceiros", privacy: "/privacidade", points: "/pontos",
+  results: "/pesquisas", contas: "/contas-publicas", indices: "/indices", radar: "/radar", admin: "/admin",
+};
+const CAMINHO_PAGINA = Object.fromEntries(Object.entries(PAGINAS).map(([k, v]) => [v, k]));
+
+// Transforma o título em trecho de endereço: "Segurança e sensação" → "seguranca-e-sensacao"
+function slugify(texto) {
+  return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70).replace(/-+$/, "");
+}
+
+// Trecho de endereço de uma pesquisa: título + os 8 primeiros caracteres do id
+function surveyRef(s) {
+  if (!s) return "";
+  if (typeof s === "string") return s;
+  const slug = slugify(s.title);
+  return slug ? `${slug}-${String(s.id).slice(0, 8)}` : String(s.id);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Acha a pesquisa a partir do trecho do endereço (id completo ou título-id8).
+async function fetchSurveyByRef(ref, columns = "*") {
+  if (!ref) return { data: null, error: new Error("sem id") };
+  if (UUID_RE.test(ref)) return supabase.from("surveys").select(columns).eq("id", ref).single();
+  const curto = (ref.match(/([0-9a-f]{8})$/i) || [])[1];
+  if (!curto) return { data: null, error: new Error("endereço inválido") };
+  const c = curto.toLowerCase();
+  return supabase.from("surveys").select(columns)
+    .gte("id", `${c}-0000-0000-0000-000000000000`).lte("id", `${c}-ffff-ffff-ffff-ffffffffffff`)
+    .limit(1).single();
+}
+
+// Lê a URL atual (formato novo ou antigo) e diz qual página mostrar.
+function parseRoute() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  const q = new URLSearchParams(window.location.search);
+  let m;
+  if ((m = path.match(/^\/pesquisa\/([^/]+)$/))) return { page: "respond", ref: decodeURIComponent(m[1]) };
+  if ((m = path.match(/^\/resultados\/([^/]+)$/))) return { page: "results", ref: decodeURIComponent(m[1]) };
+  if (CAMINHO_PAGINA[path]) return { page: CAMINHO_PAGINA[path] };
+  // formato antigo
+  if (q.get("s")) return { page: "respond", ref: q.get("s") };
+  if (q.get("results") === "1") return { page: "results", ref: q.get("survey") || null };
+  for (const [k, legado] of [["about", "about"], ["partners", "partners"], ["privacy", "privacy"], ["points", "points"], ["contas", "contas"], ["indices", "indices"], ["radar", "radar"], ["admin", "admin"]]) {
+    if (q.get(legado) === "1") return { page: k };
+  }
+  return { page: "home" };
+}
+
+// Endereço canônico da página atual (sem parâmetros do formato antigo).
+function routeUrl(route) {
+  if (route.page === "respond") return `/pesquisa/${route.ref}`;
+  if (route.page === "results") return route.ref ? `/resultados/${route.ref}` : "/pesquisas";
+  return PAGINAS[route.page] || "/";
+}
+
+// Se a pessoa chegou por um endereço antigo, troca a barra de endereço pelo novo,
+// mantendo parâmetros que importam (utm_*, preview).
+const PARAMS_LEGADOS = ["s", "results", "survey", "about", "partners", "privacy", "points", "contas", "indices", "radar", "admin", "home"];
+function replaceUrl(path) {
+  const q = new URLSearchParams(window.location.search);
+  PARAMS_LEGADOS.forEach(k => q.delete(k));
+  const qs = q.toString();
+  const novo = `${path}${qs ? `?${qs}` : ""}${window.location.hash}`;
+  if (novo !== window.location.pathname + window.location.search + window.location.hash) {
+    window.history.replaceState(null, "", novo);
+  }
+}
+function normalizeLegacyUrl() {
+  replaceUrl(routeUrl(parseRoute()));
+}
+
+const ORIGEM = () => window.location.origin;
+
 function getPublicSurveyId() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("s");
+  const r = parseRoute();
+  return r.page === "respond" ? r.ref : null;
 }
 
 function isPreviewMode() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("preview") === "1";
+  return new URLSearchParams(window.location.search).get("preview") === "1";
 }
 
-function isPointsPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("points") === "1";
-}
+const isPage = (k) => parseRoute().page === k;
+function isPointsPage() { return isPage("points"); }
+function isPrivacyPage() { return isPage("privacy"); }
+function isAdminPage() { return isPage("admin"); }
+function isAboutPage() { return isPage("about"); }
+function isPartnersPage() { return isPage("partners"); }
+function isResultsPage() { return isPage("results"); }
+function isAccountsPage() { return isPage("contas"); }
+function isIndicesPage() { return isPage("indices"); }
+function isRadarPage() { return isPage("radar"); }
 
-function isPrivacyPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("privacy") === "1";
-}
-
-function isAdminPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("admin") === "1";
-}
-
-function isAboutPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("about") === "1";
-}
-
-function isPartnersPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("partners") === "1";
-}
-
-function pointsPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?points=1`;
-}
-
-function privacyPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?privacy=1`;
-}
-
-function homePageUrl() {
-  return `${window.location.origin}${window.location.pathname}`;
-}
-
-function adminUrl() {
-  return `${window.location.origin}${window.location.pathname}?admin=1`;
-}
-
-function aboutPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?about=1`;
-}
-
-function partnersPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?partners=1`;
-}
-
-function surveyPublicUrl(id) {
-  return `${window.location.origin}${window.location.pathname}?s=${id}`;
-}
-
-function isResultsPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("results") === "1";
-}
-
-function resultsPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?results=1`;
-}
-
-function resultsSurveyUrl(id) {
-  return `${window.location.origin}${window.location.pathname}?results=1&survey=${id}`;
-}
-
-function isAccountsPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("contas") === "1";
-}
-
-function accountsPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?contas=1`;
-}
-
-function isIndicesPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("indices") === "1";
-}
-
-function indicesPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?indices=1`;
-}
-
-function isRadarPage() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get("radar") === "1";
-}
-
-function radarPageUrl() {
-  return `${window.location.origin}${window.location.pathname}?radar=1`;
-}
+function homePageUrl() { return `${ORIGEM()}/`; }
+function pointsPageUrl() { return `${ORIGEM()}${PAGINAS.points}`; }
+function privacyPageUrl() { return `${ORIGEM()}${PAGINAS.privacy}`; }
+function adminUrl() { return `${ORIGEM()}${PAGINAS.admin}`; }
+function aboutPageUrl() { return `${ORIGEM()}${PAGINAS.about}`; }
+function partnersPageUrl() { return `${ORIGEM()}${PAGINAS.partners}`; }
+function resultsPageUrl() { return `${ORIGEM()}${PAGINAS.results}`; }
+function accountsPageUrl() { return `${ORIGEM()}${PAGINAS.contas}`; }
+function indicesPageUrl() { return `${ORIGEM()}${PAGINAS.indices}`; }
+function radarPageUrl() { return `${ORIGEM()}${PAGINAS.radar}`; }
+// Aceitam o objeto da pesquisa (com title, gera link com o título) ou só o id.
+function surveyPublicUrl(s) { return `${ORIGEM()}/pesquisa/${surveyRef(s)}`; }
+function resultsSurveyUrl(s) { return `${ORIGEM()}/resultados/${surveyRef(s)}`; }
 
 // Categorias fixas pra manter consistência ao filtrar os índices
-const INDEX_CATEGORIES = ["Segurança", "Economia", "Educação", "Saúde", "Mobilidade", "Meio Ambiente", "Outro"];
+const INDEX_CATEGORIES = ["Segurança", "Economia", "Educação", "Saúde", "Moradia", "Desigualdade", "Mobilidade", "Meio Ambiente", "Outro"];
 
 // ---------- shared bits ----------
 function Brand() {
@@ -390,6 +403,17 @@ function PageMeta({ title, description }) {
       }
       tag.setAttribute("content", description);
     }
+    // Endereço oficial da página (sempre com www e sem parâmetros) e prévia ao compartilhar
+    const canonical = `https://www.indiceabc.com.br${window.location.pathname}`;
+    const setHead = (sel, attrs) => {
+      let el = document.head.querySelector(sel);
+      if (!el) { el = document.createElement(sel.startsWith("link") ? "link" : "meta"); document.head.appendChild(el); }
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    };
+    setHead('link[rel="canonical"]', { rel: "canonical", href: canonical });
+    setHead('meta[property="og:url"]', { property: "og:url", content: canonical });
+    setHead('meta[property="og:title"]', { property: "og:title", content: title ? `${title} · Índice ABC` : "Índice ABC" });
+    if (description) setHead('meta[property="og:description"]', { property: "og:description", content: description });
   }, [title, description]);
   return null;
 }
@@ -430,16 +454,8 @@ function LogoLockup({ size = 64, textSize = 22 }) {
 
 // Qual item do menu está ativo, a partir da URL atual.
 function currentNavKey() {
-  const p = new URLSearchParams(window.location.search);
-  if (p.get("about") === "1") return "about";
-  if (p.get("results") === "1" || p.get("s")) return "results";
-  if (p.get("contas") === "1") return "contas";
-  if (p.get("indices") === "1") return "indices";
-  if (p.get("radar") === "1") return "radar";
-  if (p.get("partners") === "1") return "partners";
-  if (p.get("privacy") === "1") return "privacy";
-  if (p.get("points") === "1") return "points";
-  return "home";
+  const page = parseRoute().page;
+  return page === "respond" ? "results" : page;
 }
 
 function useNotifications() {
@@ -552,7 +568,7 @@ function SiteFooter() {
         </div>
         <div style={{ marginTop: 32, paddingTop: 16, borderTop: "1px solid rgba(255,255,255,0.1)", display: "flex", justifyContent: "space-between", fontSize: 12, color: "#7F93AB", flexWrap: "wrap", gap: 10 }}>
           <span>© {new Date().getFullYear()} Instituto Índice e Desenvolvimento do ABC</span>
-          <span>Fontes: TCE-SP · IBGE Censo 2022</span>
+          <span>Fontes: TCE-SP · IBGE (estimativa 2026 e Censo 2022)</span>
         </div>
       </div>
     </footer>
@@ -955,10 +971,11 @@ function RespondSurvey() {
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await supabase.from("surveys").select("*").eq("id", surveyId).single();
+      const { data, error } = await fetchSurveyByRef(surveyId);
       if (error || !data) { setNotFound(true); return; }
       setSurvey(data);
-      const { data: rpcData } = await supabase.rpc("get_quota_counts", { p_survey_id: surveyId });
+      replaceUrl(`/pesquisa/${surveyRef(data)}`);
+      const { data: rpcData } = await supabase.rpc("get_quota_counts", { p_survey_id: data.id });
       const c = {};
       (rpcData || []).forEach(r => { c[r.quota_id] = Number(r.response_count); });
       setCounts(c);
@@ -1791,14 +1808,14 @@ function HomePage() {
                   <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: MUTED, padding: "14px 0" }}>Nenhuma pesquisa aberta no momento.</div>
                 )}
                 {(activeSurveys || []).map(s => (
-                  <a key={s.id} href={surveyPublicUrl(s.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: `1px solid ${LINE_SOFT}`, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: INK, textDecoration: "none" }}>
+                  <a key={s.id} href={surveyPublicUrl(s)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: `1px solid ${LINE_SOFT}`, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: INK, textDecoration: "none" }}>
                     <span><b style={{ fontWeight: 600 }}>{s.title}</b><span style={{ color: MUTED, fontSize: 12 }}> · {s.city}</span></span>
                     <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#8A6412", background: "#FBF3E2", border: "1px solid #F0E0BA", padding: "2px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>+{s.points || 5} pts</span>
                   </a>
                 ))}
               </div>
               {(activeSurveys || []).length > 0 && (
-                <a href={surveyPublicUrl(activeSurveys[0].id)} style={{ marginTop: "auto", paddingTop: 14, textDecoration: "none", alignSelf: "flex-start" }}>
+                <a href={surveyPublicUrl(activeSurveys[0])} style={{ marginTop: "auto", paddingTop: 14, textDecoration: "none", alignSelf: "flex-start" }}>
                   <Button variant="gold" style={{ padding: "8px 14px", fontSize: 13 }}>Responder e ganhar {activeSurveys[0].points || 5} pontos →</Button>
                 </a>
               )}
@@ -1898,7 +1915,7 @@ function HomePage() {
                     const got = surveyCounts[s.id] || 0;
                     const pct = target > 0 ? Math.min(100, Math.round((got / target) * 100)) : 0;
                     return (
-                      <a key={s.id} href={surveyPublicUrl(s.id)} className="ix-sv">
+                      <a key={s.id} href={surveyPublicUrl(s)} className="ix-sv">
                         <div>
                           <div style={{ fontFamily: "'Newsreader', serif", fontSize: 19, fontWeight: 500, color: INK }}>{s.title}</div>
                           <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, marginTop: 2 }}>{s.city} · {(s.questions || []).length} {(s.questions || []).length === 1 ? "pergunta" : "perguntas"} · anônima</div>
@@ -1943,7 +1960,7 @@ function HomePage() {
             </div>
 
             {highlight && (
-              <a href={resultsSurveyUrl(highlight.id)} style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", display: "block" }}>
+              <a href={resultsSurveyUrl(highlight)} style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", display: "block" }}>
                 <div style={{ padding: "16px 22px", borderBottom: `1px solid ${LINE_SOFT}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <b style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: INK }}>Achado recente</b>
                   {kick("Resultado publicado")}
@@ -2035,7 +2052,7 @@ function HomePage() {
 
         {mostRecentAsOf && (
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: MUTED, marginTop: 28 }}>
-            Contas públicas: consolidado oficial do TCE-SP de {new Date(mostRecentAsOf + "T00:00:00").toLocaleDateString("pt-BR")}; os valores marcados como “estimativa” são uma projeção linear a partir dele, não dados oficiais. População: IBGE, Censo 2022.
+            Contas públicas: consolidado oficial do TCE-SP de {new Date(mostRecentAsOf + "T00:00:00").toLocaleDateString("pt-BR")}; os valores marcados como “estimativa” são uma projeção linear a partir dele, não dados oficiais. População: IBGE, estimativa 2026.
           </p>
         )}
       </div>
@@ -2179,7 +2196,7 @@ function PublishedResultsList() {
         ) : (
           surveys.map((s, i) => {
             const isPublished = s.published;
-            const href = isPublished ? resultsSurveyUrl(s.id) : surveyPublicUrl(s.id);
+            const href = isPublished ? resultsSurveyUrl(s) : surveyPublicUrl(s);
             return (
               <a key={s.id} href={href} style={{ display: "block", padding: "24px 0", borderTop: `1px solid ${LINE}`, borderBottom: i === surveys.length - 1 ? `1px solid ${LINE}` : "none", textDecoration: "none" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -2209,16 +2226,13 @@ function PublishedResultsDetail({ surveyId }) {
 
   useEffect(() => {
     (async () => {
-      const { data: surveyData, error } = await supabase
-        .from("surveys")
-        .select("id, title, description, city, questions, quotas, published")
-        .eq("id", surveyId)
-        .single();
+      const { data: surveyData, error } = await fetchSurveyByRef(surveyId, "id, title, description, city, questions, quotas, published");
 
       if (error || !surveyData || !surveyData.published) { setNotFound(true); return; }
       setSurvey(surveyData);
+      replaceUrl(`/resultados/${surveyRef(surveyData)}`);
 
-      const { data: respData } = await supabase.rpc("get_published_survey_responses", { p_survey_id: surveyId });
+      const { data: respData } = await supabase.rpc("get_published_survey_responses", { p_survey_id: surveyData.id });
       setResponses(respData || []);
     })();
   }, [surveyId]);
@@ -2293,8 +2307,7 @@ function PublishedResultsDetail({ surveyId }) {
 }
 
 function PublishedResults() {
-  const params = new URLSearchParams(window.location.search);
-  const surveyId = params.get("survey");
+  const surveyId = parseRoute().ref;
   return surveyId ? <PublishedResultsDetail surveyId={surveyId} /> : <PublishedResultsList />;
 }
 
@@ -2611,7 +2624,7 @@ function PublicAccountsPage() {
 
             <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, background: "#fff", border: `1px solid ${LINE}`, borderLeft: `3px solid ${GOLD}`, borderRadius: 8, padding: "12px 16px", lineHeight: 1.6, marginTop: 16, maxWidth: 900 }}>
               A tabela mostra o <b>consolidado oficial</b> mais recente, de {asOfLabel}. A faixa fixa no rodapé do site mostra uma <b>estimativa</b> projetada a partir desses valores — por isso os números são diferentes. Fontes:{" "}
-              <a href="https://transparencia.tce.sp.gov.br" target="_blank" rel="noopener noreferrer" style={{ color: BLUE, fontWeight: 600 }}>transparencia.tce.sp.gov.br</a> · População: IBGE, Censo 2022.
+              <a href="https://transparencia.tce.sp.gov.br" target="_blank" rel="noopener noreferrer" style={{ color: BLUE, fontWeight: 600 }}>transparencia.tce.sp.gov.br</a> · População: IBGE, estimativa 2026.
             </div>
           </>
         )}
@@ -2715,8 +2728,8 @@ function SurveyDashboard({ survey, session, onBack, onEdit, onDuplicated, onDele
   const [showQr, setShowQr] = useState(false);
   const [pushSending, setPushSending] = useState(false);
   const [pushResult, setPushResult] = useState("");
-  const publicUrl = `${window.location.origin}${window.location.pathname}?s=${survey.id}`;
-  const previewUrl = `${publicUrl}&preview=1`;
+  const publicUrl = surveyPublicUrl(survey);
+  const previewUrl = `${publicUrl}?preview=1`;
 
   useEffect(() => {
     (async () => {
@@ -3918,6 +3931,9 @@ const ADMIN_NAV = [
 ];
 
 // ---------- App ----------
+// Troca endereços antigos (?results=1, ?s=…) pelos novos antes de desenhar a página.
+normalizeLegacyUrl();
+
 export default function App() {
   const isPublic = !!getPublicSurveyId();
   const isPoints = isPointsPage();

@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     if (!resendKey) return res.status(500).json({ error: "RESEND_API_KEY não configurada" });
 
     const origin = req.headers.origin || "https://indiceabc.com.br";
-    const surveyUrl = `${origin}/?s=${surveyId}`;
+    const surveyUrl = `${origin}/pesquisa/${surveyId}`;
 
     // Um envio por pessoa — ninguém vê o e-mail de outro inscrito.
     const results = await Promise.allSettled(
