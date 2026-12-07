@@ -7,15 +7,24 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-webpush.setVapidDetails(
-  "mailto:institutoindiceabc@gmail.com",
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
-);
+// As chaves ficam na Vercel (VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY). Sem elas a
+// função responde um erro claro em vez de quebrar ao carregar.
+const VAPID_OK = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
+if (VAPID_OK) {
+  webpush.setVapidDetails(
+    "mailto:institutoindiceabc@gmail.com",
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+  );
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Método não permitido" });
+  }
+
+  if (!VAPID_OK) {
+    return res.status(500).json({ error: "Chaves do push (VAPID) não configuradas na Vercel." });
   }
 
   try {

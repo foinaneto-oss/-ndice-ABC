@@ -27,7 +27,8 @@ const GOOGLE_MAPS_API_KEY = "AIzaSyDWn_nd7Ch0F3Yiugxm70Ud-2GrAzcMvVE";
 
 // Chave pública das notificações push (gerada uma única vez pro projeto).
 // A chave privada correspondente fica só no servidor (Vercel), nunca aqui.
-const VAPID_PUBLIC_KEY = "BE9TIyQHEGIL4W5bYfzqqDO_bfSihPdh37l5Q8gRcAdhbSpyfZtJvzQxbxQuvtKrvCUU3gPmg8Y4vcN4eo7FRmo";
+// Chave pública do push (par da VAPID_PRIVATE_KEY na Vercel). Trocada em 07/12/2026.
+const VAPID_PUBLIC_KEY = "BDe2Wcx1Q9wAYKBwavAU9j5gp8JRzbpsbne_w3lSFMvVA4-uWiAnu-UF135krho6K1CdrvAypxSbtfd0tDQUnqc";
 
 // As 7 cidades do Grande ABC Paulista — o instituto cobre a região inteira,
 // não só São Caetano do Sul. Cada pesquisa escolhe a sua cidade, e o mapa
@@ -104,6 +105,15 @@ async function subscribeToPush() {
     throw new Error("Permissão de notificação não concedida.");
   }
   const registration = await navigator.serviceWorker.ready;
+  // Se o navegador já tinha uma inscrição feita com a chave antiga, ela não serve
+  // mais: cancela e inscreve de novo com a chave atual.
+  const antiga = await registration.pushManager.getSubscription();
+  if (antiga) {
+    const chave = antiga.options?.applicationServerKey;
+    const atual = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    const igual = chave && new Uint8Array(chave).every((b, i) => b === atual[i]) && new Uint8Array(chave).length === atual.length;
+    if (!igual) await antiga.unsubscribe();
+  }
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
