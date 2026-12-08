@@ -10,6 +10,7 @@
 //   fim     → pergunta final
 import { ABC_FALADO } from "./formatos.js";
 import { HISTORIAS_REFORMA } from "./historias-reforma.js";
+import { HISTORIAS_PROXIMIDADE } from "./historias-proximidade.js";
 
 export const VOZ_ELEICOES = "MZxV5lN3cv7hi1376O0m"; // Ana Dias, a mesma voz feminina das contagens
 
@@ -283,4 +284,4 @@ for (const h of Object.values(HISTORIAS)) {
 }
 
 // outras séries no mesmo formato (Historia.jsx)
-Object.assign(HISTORIAS, HISTORIAS_REFORMA);
+Object.assign(HISTORIAS, HISTORIAS_REFORMA, HISTORIAS_PROXIMIDADE);

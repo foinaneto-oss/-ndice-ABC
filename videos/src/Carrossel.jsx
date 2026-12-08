@@ -7,6 +7,7 @@ import { Fundo, Logo } from "./componentes.jsx";
 import extra from "../dados/desigualdade-extra.json";
 import { umDecimal } from "./roteiros.js";
 import { INDICADORES, montarCidades, medias, destaques, nomeTexto } from "./indicadores.js";
+import ipse from "../dados/ipse-2019.json";
 
 // Carrosséis de feed (1080×1350, 4:5). Cada carrossel é uma lista de slides;
 // cada slide vira uma imagem (Still) registrada no Root e renderizada por renderizar-carrosseis.mjs.
@@ -92,7 +93,7 @@ function SlideCapa({ s }) {
         ))}
       </div>
       <div style={{ position: "absolute", bottom: 64, left: 72, right: 72, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ fontFamily: FONTE.texto, fontSize: 22, color: "rgba(183,198,216,.75)" }}>Dados oficiais · {N} cidades da Grande SP</div>
+        <div style={{ fontFamily: FONTE.texto, fontSize: 22, color: "rgba(183,198,216,.75)" }}>{s.rodapeCapa ?? `Dados oficiais · ${N} cidades da Grande SP`}</div>
         <Arrasta texto="arrasta pro lado" />
       </div>
     </>
@@ -312,7 +313,81 @@ function SlideTabela({ s }) {
   );
 }
 
-const TIPOS = { capa: SlideCapa, ranking: SlideRanking, fim: SlideFim, capaCidade: SlideCapaCidade, destaques: SlideDestaques, tabela: SlideTabela };
+// ---------- Ranking externo (lista) e distâncias (barras com valores próprios) ----------
+
+// Lista de posições de um ranking de outra instituição (ex.: top 5 da Forbes + cidades do ABC)
+function SlideLista({ s }) {
+  return (
+    <>
+      <div style={{ position: "absolute", top: 160, left: 72, right: 72 }}>
+        <Etiqueta>{s.etiqueta}</Etiqueta>
+        <div style={{ fontFamily: FONTE.titulo, fontWeight: 600, fontSize: 64, lineHeight: 1.05, color: "#fff", marginTop: 24, letterSpacing: "-0.01em" }}>
+          {s.titulo.map((t, i) => (<span key={i} style={{ color: i % 2 ? COR.douradoClaro : "#fff" }}>{t}</span>))}
+        </div>
+        <div style={{ fontFamily: FONTE.texto, fontSize: 25, color: COR.textoSuave, marginTop: 18 }}>{s.indicador}</div>
+      </div>
+      <div style={{ position: "absolute", top: 500, left: 72, right: 72 }}>
+        {s.itens.map((it, i) => it.separador ? (
+          <div key={i} style={{ fontFamily: FONTE.numero, fontSize: 30, color: "rgba(255,255,255,.45)", textAlign: "center", margin: "4px 0 10px" }}>· · ·</div>
+        ) : (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 22, height: 74, marginBottom: 10, padding: "0 24px", background: it.abc ? "rgba(199,154,69,.18)" : "rgba(255,255,255,.05)", borderLeft: `6px solid ${it.abc ? COR.dourado : "transparent"}` }}>
+            <div style={{ width: 90, fontFamily: FONTE.numero, fontWeight: 600, fontSize: 36, color: it.abc ? COR.douradoClaro : "#fff" }}>{it.pos}º</div>
+            <div style={{ flex: 1, fontFamily: FONTE.texto, fontWeight: it.abc ? 700 : 500, fontSize: 31, color: it.abc ? "#fff" : "rgba(255,255,255,.8)" }}>{it.nome}</div>
+            <div style={{ fontFamily: FONTE.numero, fontWeight: 600, fontSize: 28, color: it.abc ? "#fff" : "rgba(255,255,255,.7)" }}>{it.valor}</div>
+          </div>
+        ))}
+      </div>
+      {s.nota && (
+        <div style={{ position: "absolute", left: 72, right: 72, bottom: 190, background: "rgba(255,255,255,.05)", borderLeft: `6px solid ${COR.dourado}`, padding: "20px 26px", fontFamily: FONTE.texto, fontSize: 27, lineHeight: 1.4, color: "#fff" }}>
+          {s.nota}
+        </div>
+      )}
+    </>
+  );
+}
+
+// Barras das 7 cidades com valores passados no próprio slide (menor = melhor)
+function SlideBarras({ s }) {
+  const lista = [...s.valores].sort((a, b) => a.valor - b.valor);
+  const teto = s.teto ?? Math.max(...lista.map((c) => c.valor)) * 1.04;
+  const larg = (v) => `${Math.max(1.5, (v / teto) * 100)}%`;
+  return (
+    <>
+      <div style={{ position: "absolute", top: 160, left: 72, right: 72 }}>
+        <Etiqueta>{s.etiqueta}</Etiqueta>
+        <div style={{ fontFamily: FONTE.titulo, fontWeight: 600, fontSize: s.tamanhoTitulo ?? 64, lineHeight: 1.05, color: "#fff", marginTop: 24, letterSpacing: "-0.01em" }}>
+          {s.titulo.map((t, i) => (<span key={i} style={{ color: i % 2 ? COR.douradoClaro : "#fff" }}>{t}</span>))}
+        </div>
+        <div style={{ fontFamily: FONTE.texto, fontSize: 25, color: COR.textoSuave, marginTop: 18 }}>{s.indicador}</div>
+      </div>
+      <div style={{ position: "absolute", top: s.topoBarras ?? 500, left: 72, right: 72 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14, fontFamily: FONTE.texto, fontSize: 19, color: "rgba(183,198,216,.7)", letterSpacing: "0.06em" }}>MENOR DISTÂNCIA = MELHOR</div>
+        {lista.map((c, i) => {
+          const cor = s.corDe ? s.corDe(c, i) : i === 0 ? COR.dourado : COR.azulSuave;
+          return (
+            <div key={c.nome} style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 16 }}>
+              <div style={{ width: 330, display: "flex", alignItems: "center", fontFamily: FONTE.texto, fontWeight: 600, fontSize: 29, color: "#fff", whiteSpace: "nowrap" }}>
+                {i < 3 ? <Medalha i={i} /> : <span style={{ width: 52 }} />}
+                {c.curto}
+              </div>
+              <div style={{ flex: 1, height: 46, background: "rgba(255,255,255,.06)" }}>
+                <div style={{ height: "100%", width: larg(c.valor), background: cor }} />
+              </div>
+              <div style={{ width: 150, textAlign: "right", fontFamily: FONTE.numero, fontWeight: 600, fontSize: 28, color: "#fff", whiteSpace: "nowrap" }}>{s.formato(c.valor)}</div>
+            </div>
+          );
+        })}
+      </div>
+      {s.nota && (
+        <div style={{ position: "absolute", left: 72, right: 72, bottom: 190, background: "rgba(255,255,255,.05)", borderLeft: `6px solid ${COR.dourado}`, padding: "20px 26px", fontFamily: FONTE.texto, fontSize: 27, lineHeight: 1.4, color: "#fff" }}>
+          {s.nota}
+        </div>
+      )}
+    </>
+  );
+}
+
+const TIPOS = { capa: SlideCapa, ranking: SlideRanking, fim: SlideFim, capaCidade: SlideCapaCidade, destaques: SlideDestaques, tabela: SlideTabela, lista: SlideLista, barras: SlideBarras };
 
 export function SlideCarrossel({ carrossel, indice }) {
   const slides = CARROSSEIS[carrossel].slides;
@@ -324,7 +399,7 @@ export function SlideCarrossel({ carrossel, indice }) {
       <Fundo />
       <Topo pagina={!s.tipo.startsWith("capa") ? indice + 1 : null} total={slides.length} />
       <Tipo s={s} />
-      {meio && <Rodape fonte={`${s.fontes ? `Fontes: ${s.fontes}` : `Fonte: ${s.fonte}`} · ${VIA}`} />}
+      {meio && <Rodape fonte={s.rodape ?? `${s.fontes ? `Fontes: ${s.fontes}` : `Fonte: ${s.fonte}`} · ${VIA}`} />}
     </AbsoluteFill>
   );
 }
@@ -689,5 +764,84 @@ CARROSSEIS["educacao"] = {
       fonte: "INEP, Censo Escolar 2024",
     },
     fimTema(["Como é a escola", "na sua cidade?"]),
+  ],
+};
+
+// ---------- Proximidade a serviços e emprego (IPSE/Imds, ranking da Forbes) ----------
+
+const CURTO = { "São Bernardo do Campo": "São Bernardo", "São Caetano do Sul": "São Caetano", "Rio Grande da Serra": "Rio Gde. da Serra" };
+const km = (v) => `${v.toFixed(1).replace(".", ",")} km`;
+const notaIpse = (v) => v.toFixed(4).replace(".", ",");
+const distancias = (campo) => ipse.cidades.map((c) => ({ nome: c.nome, curto: CURTO[c.nome] ?? c.nome, valor: c[campo] }));
+const RODAPE_IMDS = "Fonte: Imds, Plataforma Vizinhança · distância média das moradias até o serviço mais próximo · dados de 2019";
+const destacaScsDiadema = (c) => (c.nome === "São Caetano do Sul" || c.nome === "Diadema" ? COR.dourado : COR.azulSuave);
+const ipseDe = (nome) => ipse.cidades.find((c) => c.nome === nome);
+
+CARROSSEIS["proximidade-servicos"] = {
+  slides: [
+    {
+      tipo: "capa",
+      etiqueta: "Ranking nacional · Forbes",
+      titulo: ["São Caetano é a nº 1", "do Brasil em serviços perto de casa"],
+      subtitulo: "Escola, saúde, assistência social e emprego: o ranking do Imds divulgado pela Forbes tem 3 cidades do ABC no top 50.",
+      previa: [
+        { pos: "1º", texto: "São Caetano do Sul" },
+        { pos: "4º", texto: "Diadema" },
+        { pos: "21º", texto: "Mauá" },
+        { pos: "0,1 km", texto: "até o emprego mais perto, em São Caetano" },
+      ],
+      rodapeCapa: "Índice de Proximidade a Serviços e Emprego (Imds) · dados de 2019",
+    },
+    {
+      tipo: "lista",
+      etiqueta: "O ranking",
+      titulo: ["3 das 21 primeiras ", "são do ABC"],
+      indicador: "Índice de Proximidade a Serviços e Emprego (IPSE), de 0 a 1 · 2019",
+      itens: [
+        ...ipse.forbes.top5.map(([nome, uf, v], i) => ({ pos: i + 1, nome: `${nome} (${uf})`, valor: notaIpse(v), abc: !!ipse.forbes.abc[nome] })),
+        { separador: true },
+        { pos: 21, nome: "Mauá (SP)", valor: notaIpse(ipse.forbes.abc["Mauá"][1]), abc: true },
+      ],
+      nota: <>Santo André, São Bernardo, Ribeirão Pires e Rio Grande da Serra <b>ficaram fora do top 50</b>.</>,
+      rodape: "Fonte: Forbes Brasil (07/12/2026), com o IPSE do Imds · notas arredondadas na 4ª casa decimal",
+    },
+    {
+      tipo: "barras",
+      etiqueta: "Emprego",
+      titulo: ["Em São Caetano e Diadema, o emprego formal mais perto fica a ", "uns 100 metros"],
+      indicador: "Distância até o estabelecimento com emprego formal mais próximo",
+      valores: distancias("emprego"), formato: km, corDe: destacaScsDiadema,
+      nota: <>Em São Bernardo, a distância é <b>cerca de {Math.round(ipseDe("São Bernardo do Campo").emprego / ipseDe("São Caetano do Sul").emprego)} vezes</b> a de São Caetano.</>,
+      rodape: RODAPE_IMDS,
+    },
+    {
+      tipo: "barras",
+      etiqueta: "Saúde",
+      titulo: ["A unidade de saúde mais perto: ", "de 0,4 km a 3,5 km no ABC"],
+      indicador: "Distância até a unidade de saúde mais próxima",
+      valores: distancias("saude"), formato: km,
+      nota: <>Em São Caetano, a unidade de saúde mais perto fica a cerca de <b>{Math.round(ipseDe("São Caetano do Sul").saude * 100) * 10} metros</b>, em média.</>,
+      rodape: RODAPE_IMDS,
+    },
+    {
+      tipo: "barras",
+      etiqueta: "Educação",
+      titulo: ["A escola mais perto fica ", "a 2,7 km em São Bernardo"],
+      indicador: "Distância até a escola mais próxima",
+      valores: distancias("escola"), formato: km,
+      corDe: (c) => (c.nome === "São Caetano do Sul" ? COR.dourado : c.nome === "São Bernardo do Campo" ? COR.vermelho : COR.azulSuave),
+      nota: <>Parte da explicação: São Bernardo e Santo André têm grandes áreas de manancial e zona rural, com casas mais espalhadas.</>,
+      rodape: RODAPE_IMDS,
+    },
+    {
+      tipo: "barras",
+      etiqueta: "Assistência social",
+      titulo: ["O CRAS mais perto: ", "Diadema e São Caetano quase empatam"],
+      indicador: "Distância até o equipamento de assistência social básica mais próximo, como o CRAS",
+      valores: distancias("assistencia"), formato: km, corDe: destacaScsDiadema,
+      nota: <>Em Santo André e São Bernardo, a distância média passa de <b>3 km</b>.</>,
+      rodape: RODAPE_IMDS,
+    },
+    fimTema(["Tem tudo perto", "de você?"]),
   ],
 };

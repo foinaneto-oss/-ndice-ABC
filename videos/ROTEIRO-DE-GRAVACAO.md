@@ -341,6 +341,18 @@ Dicas: ambiente silencioso, celular a um palmo da boca, fale com energia e sem p
 - `narracao/reforma-bolso/06-quando`: A devolução da CBS vale para compras a partir de janeiro de dois mil e vinte e sete. A do IBS, a partir de janeiro de dois mil e vinte e nove.
 - `narracao/reforma-bolso/07-fim`: Você já sabia que vai dar para receber parte do imposto de volta? Comenta aqui.
 
+## História — proximidade-servicos
+
+- `narracao/proximidade-servicos/01-abertura`: São Caetano do Sul é a cidade do Brasil com mais serviços e empregos perto de casa.
+- `narracao/proximidade-servicos/02-como`: O ranking, divulgado pela Forbes, usa um índice do instituto Imds, que mede a distância das casas até a escola, a saúde, a assistência social e o emprego.
+- `narracao/proximidade-servicos/03-abc`: E o ABC tem mais duas no top cinquenta: Diadema, em quarto lugar, e Mauá, em vigésimo primeiro.
+- `narracao/proximidade-servicos/04-emprego`: Em São Caetano, o emprego formal mais perto fica, em média, a noventa metros de casa. Em São Bernardo, a quase dois quilômetros.
+- `narracao/proximidade-servicos/05-saude`: Até a unidade de saúde mais próxima, são menos de quatrocentos metros em São Caetano, e três quilômetros e meio em São Bernardo.
+- `narracao/proximidade-servicos/06-escola`: E a escola mais perto fica a duzentos e trinta metros em São Caetano, e a dois quilômetros e setecentos em São Bernardo.
+- `narracao/proximidade-servicos/07-porque`: Parte da explicação: São Bernardo e Santo André têm grandes áreas de manancial e zona rural, com casas mais espalhadas.
+- `narracao/proximidade-servicos/08-ano`: Os dados são de dois mil e dezenove, os mais recentes do índice.
+- `narracao/proximidade-servicos/09-fim`: E na sua cidade, tem tudo perto de casa? Comenta aqui.
+
 ## Cidade — São Bernardo do Campo
 
 - `narracao/cidade-sao-bernardo-do-campo/01-abertura`: São Bernardo do Campo, no Grande ABC.

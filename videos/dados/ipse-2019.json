@@ -1,0 +1,108 @@
+{
+ "fonte": "Imds, Plataforma Vizinhança (vizinhanca.imdsbrasil.org), consulta em 08/12/2026",
+ "ano": 2019,
+ "unidade": "km, distância média das moradias até o serviço mais próximo",
+ "cidades": [
+  {
+   "nome": "Santo André",
+   "ibge": "3547809",
+   "escola": 1.470459325720016,
+   "saude": 2.16199688302238,
+   "assistencia": 3.453914730351055,
+   "emprego": 0.9419307997389738
+  },
+  {
+   "nome": "São Bernardo do Campo",
+   "ibge": "3548708",
+   "escola": 2.690414400515977,
+   "saude": 3.512380280741518,
+   "assistencia": 3.6850207696966266,
+   "emprego": 1.7687028384683452
+  },
+  {
+   "nome": "São Caetano do Sul",
+   "ibge": "3548807",
+   "escola": 0.23364151427875388,
+   "saude": 0.3698659050984567,
+   "assistencia": 0.6604760486977818,
+   "emprego": 0.09013402350072887
+  },
+  {
+   "nome": "Diadema",
+   "ibge": "3513801",
+   "escola": 0.309595219815448,
+   "saude": 0.6399740789080256,
+   "assistencia": 0.6566618519960292,
+   "emprego": 0.11290366684319607
+  },
+  {
+   "nome": "Mauá",
+   "ibge": "3529401",
+   "escola": 0.5795319298720537,
+   "saude": 0.9574882859709185,
+   "assistencia": 1.1843271255954053,
+   "emprego": 0.24904842887061596
+  },
+  {
+   "nome": "Ribeirão Pires",
+   "ibge": "3543303",
+   "escola": 0.8931056591872734,
+   "saude": 1.621738738418487,
+   "assistencia": 1.6697548877264918,
+   "emprego": 0.48205438440179027
+  },
+  {
+   "nome": "Rio Grande da Serra",
+   "ibge": "3544103",
+   "escola": 1.069546728440087,
+   "saude": 1.2151712079889216,
+   "assistencia": 2.945883874440094,
+   "emprego": 0.6518163640873051
+  }
+ ],
+ "forbes": {
+  "fonte": "Forbes Brasil, 07/12/2026, com dados do IPSE/Imds (2019)",
+  "url": "https://forbes.com.br/forbes-money/2026/12/as-50-cidades-com-maior-proximidade-a-servicos-e-empregos-no-brasil/",
+  "top5": [
+   [
+    "São Caetano do Sul",
+    "SP",
+    0.996423
+   ],
+   [
+    "Poá",
+    "SP",
+    0.996082
+   ],
+   [
+    "Taboão da Serra",
+    "SP",
+    0.994901
+   ],
+   [
+    "Diadema",
+    "SP",
+    0.994272
+   ],
+   [
+    "Carapicuíba",
+    "SP",
+    0.993767
+   ]
+  ],
+  "abc": {
+   "São Caetano do Sul": [
+    1,
+    0.996423
+   ],
+   "Diadema": [
+    4,
+    0.994272
+   ],
+   "Mauá": [
+    21,
+    0.983777
+   ]
+  }
+ }
+}

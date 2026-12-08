@@ -152,7 +152,7 @@ function TelaBarras({ t, lf, cena, antes, continua }) {
   const alt = t.compacto ? 100 : t.semFoto ? 150 : 122;
   const foto_ = !t.semFoto;
   const W = foto_ ? 560 : 720;
-  const fmt = t.formato === "pct" ? pct : t.formato === "reais" ? (v) => `R$ ${mil(v)}` : mil;
+  const fmt = t.formato === "pct" ? pct : t.formato === "reais" ? (v) => `R$ ${mil(v)}` : t.formato === "km" ? (v) => `${v.toFixed(1).replace(".", ",")} km` : mil;
   return (
     <div style={{ position: "absolute", top: t.compacto ? 590 : 620, left: 60, right: 60 }}>
       {t.linhas.map((l, i) => {
