@@ -1,15 +1,20 @@
 import { createClient } from "@supabase/supabase-js";
 
 // Dados públicos do site num só pedido, guardados no cache da Vercel.
-// O banco fica em Oregon; sem isso, cada visitante esperava várias consultas
-// de ida e volta até lá. Com o cache, a resposta sai do servidor da Vercel mais
-// perto do visitante (São Paulo) e o banco só é consultado de tempos em tempos.
+// Com o cache, a resposta sai do servidor da Vercel em São Paulo e o banco só é
+// consultado de tempos em tempos, em vez de várias consultas por visitante.
 //
 // Usa a chave pública (anon), a mesma do navegador: as regras de acesso (RLS)
 // são exatamente as de antes. Só leitura.
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
   auth: { persistSession: false },
 });
+
+// As respostas são fechadas ao público pelas regras de acesso, então a contagem
+// usa a chave secreta. Só o número total sai daqui, nunca o conteúdo.
+const admin = process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  : null;
 
 const contas = async () => {
   const { data, error } = await supabase.from("public_accounts").select("*").order("receita", { ascending: false });
@@ -47,7 +52,7 @@ const radar = async () => {
 
 const inicio = async () => {
   const [resp, active, upcoming, highlight, all, acc, idx] = await Promise.all([
-    supabase.from("responses").select("id", { count: "exact", head: true }),
+    (admin || supabase).from("responses").select("id", { count: "exact", head: true }),
     supabase.from("surveys").select("id, title, city, points, quotas, questions").eq("status", "ativa").order("created_at", { ascending: false }).limit(4),
     supabase.from("upcoming_surveys").select("*").order("created_at", { ascending: false }).limit(2),
     supabase.from("surveys").select("id, title, highlight_stat, highlight_label").eq("published", true).not("highlight_stat", "is", null).order("created_at", { ascending: false }).limit(1),
