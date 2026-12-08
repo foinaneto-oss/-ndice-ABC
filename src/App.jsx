@@ -129,7 +129,6 @@ async function subscribeToPush() {
 
 const sectionTitleStyle = { fontFamily: "'Newsreader', serif", fontStyle: "italic", fontSize: 17, color: "#0F2E52", marginTop: 22, marginBottom: 6 };
 
-const FONT_IMPORT = `@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');`;
 
 // Classes do layout público e do painel — ficam em CSS (e não inline)
 // porque precisam de hover e de regras diferentes pra celular.
@@ -3977,7 +3976,47 @@ const ADMIN_NAV = [
 // Troca endereços antigos (?results=1, ?s=…) pelos novos antes de desenhar a página.
 normalizeLegacyUrl();
 
+// Navegação sem recarregar: clique num link interno do site troca só a página,
+// sem baixar e montar tudo de novo (antes cada clique piscava em branco).
+// O admin e links com Ctrl/Cmd, nova aba ou download continuam do jeito normal.
+function useNavegacaoRapida() {
+  const [caminho, setCaminho] = useState(() => window.location.pathname + window.location.search);
+  useEffect(() => {
+    const aoVoltar = () => setCaminho(window.location.pathname + window.location.search);
+    const aoClicar = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname.startsWith("/admin") || window.location.pathname.startsWith("/admin")) return;
+      if (/\.[a-z0-9]+$/i.test(url.pathname)) return; // arquivos (pdf, xml, png...)
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return; // âncora na mesma página
+      e.preventDefault();
+      const novo = url.pathname + url.search + url.hash;
+      if (novo !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.pushState({}, "", novo);
+      }
+      setCaminho(url.pathname + url.search);
+      if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView();
+      else window.scrollTo(0, 0);
+      setTimeout(() => {
+        if (typeof window.gtag === "function") window.gtag("event", "page_view", { page_location: window.location.href, page_title: document.title });
+      }, 0);
+    };
+    window.addEventListener("popstate", aoVoltar);
+    document.addEventListener("click", aoClicar);
+    return () => { window.removeEventListener("popstate", aoVoltar); document.removeEventListener("click", aoClicar); };
+  }, []);
+  return caminho;
+}
+
 export default function App() {
+  const caminho = useNavegacaoRapida();
+  return <AppPaginas key={caminho} />;
+}
+
+function AppPaginas() {
   const isPublic = !!getPublicSurveyId();
   const isPoints = isPointsPage();
   const isPrivacy = isPrivacyPage();
@@ -4004,7 +4043,6 @@ export default function App() {
 
   const globalStyle = (
     <style>{`
-      ${FONT_IMPORT}
       * { box-sizing: border-box; }
       input:focus, textarea:focus, button:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 1px; }
       .spin { animation: spin 0.8s linear infinite; }
