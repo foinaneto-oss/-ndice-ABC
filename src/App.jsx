@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import QRCode from "qrcode";
-import { Plus, ArrowLeft, Users, BarChart3, Share2, X, Check, ClipboardList, TrendingUp, Loader2, LogOut, Download, ChevronUp, ChevronDown, Instagram, Facebook, Copy, Bell, QrCode } from "lucide-react";
+import { Plus, ArrowLeft, Users, BarChart3, Share2, X, Check, ClipboardList, TrendingUp, Loader2, LogOut, Download, ChevronUp, ChevronDown, Instagram, Facebook, Copy, Bell, QrCode, Bus, ShieldCheck, Wallet, Smartphone, HeartPulse, Landmark, GraduationCap, MessageSquareText } from "lucide-react";
 import { supabase } from "./supabaseClient";
 
 // ---------- design tokens ----------
@@ -151,7 +151,12 @@ const LAYOUT_CSS = `
   .ix-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   /* Início: faixa + painel */
-  .ix-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: end; }
+  .ix-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 48px; align-items: center; }
+  .ix-agora { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 18px 18px 8px; }
+  .ix-agora-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.1); text-decoration: none; }
+  .ix-agora > div + .ix-agora-item { border-top: 0; margin-top: 6px; }
+  .ix-agora-item:hover span { color: #fff; }
+  .ix-agora-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: rgba(231,212,164,0.12); color: #E7D4A4; display: inline-flex; align-items: center; justify-content: center; }
   .ix-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,.14); }
   .ix-facts > div { flex: 1; min-width: 150px; padding: 14px 18px 0 0; }
   .ix-facts > div + div { padding-left: 18px; border-left: 1px solid rgba(255,255,255,.1); }
@@ -542,7 +547,7 @@ function SiteHeader() {
             {notif.status === "done" ? (
               <span className="ix-hide-sm" style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: GOLD_SOFT, display: "flex", alignItems: "center", gap: 6 }}><Check size={14} /> Notificações ativas</span>
             ) : (
-              <Button variant="gold" onClick={notif.enable} disabled={notif.status === "asking"} style={{ padding: "8px 14px", fontSize: 13 }}>
+              <Button variant="ghost" onClick={notif.enable} disabled={notif.status === "asking"} style={{ padding: "7px 13px", fontSize: 13, color: GOLD_SOFT, borderColor: "rgba(231,212,164,0.45)" }}>
                 {notif.status === "asking" ? <Loader2 size={14} className="spin" /> : <Bell size={14} />}
                 <span className="ix-hide-sm">Ativar notificações</span>
               </Button>
@@ -657,6 +662,25 @@ function FixedAccountsTicker() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Ícone de cada pesquisa pelo tema do título (cai num balão de conversa se não achar).
+const ICONES_TEMA = [
+  [/mobilidade|transporte|ônibus|trânsito/i, Bus],
+  [/segurança|violência|crime/i, ShieldCheck],
+  [/trabalho|renda|emprego|custo de vida|economia/i, Wallet],
+  [/redes sociais|internet|informação|celular/i, Smartphone],
+  [/saúde|hospital|ubs/i, HeartPulse],
+  [/educação|escola|ensino/i, GraduationCap],
+  [/prefeitura|serviços públicos|governo|avaliação/i, Landmark],
+];
+function SurveyIcon({ title, size = 40 }) {
+  const Icone = (ICONES_TEMA.find(([re]) => re.test(title || "")) || [null, MessageSquareText])[1];
+  return (
+    <span style={{ width: size, height: size, flexShrink: 0, borderRadius: 10, background: "#FBF3E2", border: "1px solid #F0E0BA", color: "#8A6412", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <Icone size={Math.round(size * 0.48)} strokeWidth={1.8} />
+    </span>
   );
 }
 
@@ -1676,7 +1700,8 @@ function HomePage() {
   const tileColor = (gap) => {
     const t = gapMax > gapMin ? (gap - gapMin) / (gapMax - gapMin) : 0.5;
     const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-    const c = t < 0.5 ? mix([62, 94, 134], [156, 90, 90], t * 2) : mix([156, 90, 90], [216, 115, 106], (t - 0.5) * 2);
+    // Escala da marca: creme dourado (menor diferença) → dourado → vinho (maior)
+    const c = t < 0.5 ? mix([234, 214, 165], [199, 154, 69], t * 2) : mix([199, 154, 69], [128, 40, 38], (t - 0.5) * 2);
     return `rgb(${c.join(",")})`;
   };
 
@@ -1729,10 +1754,27 @@ function HomePage() {
             <p style={{ fontFamily: "'Newsreader', serif", fontStyle: "italic", fontSize: 17, lineHeight: 1.55, color: GOLD_SOFT, maxWidth: "54ch", margin: 0 }}>
               Gerar conhecimento estatisticamente rigoroso sobre a realidade do Grande ABC, para orientar decisões públicas, privadas e comunitárias com dados confiáveis.
             </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 26 }}>
+              <a href={resultsPageUrl()} style={{ textDecoration: "none" }}><Button variant="gold" style={{ padding: "12px 18px", fontSize: 14 }}>Participar de uma pesquisa →</Button></a>
+              <a href={accountsPageUrl()} style={{ textDecoration: "none" }}><Button variant="ghost" style={{ padding: "12px 18px", fontSize: 14, color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}>Explorar contas públicas</Button></a>
+            </div>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <a href={resultsPageUrl()} style={{ textDecoration: "none" }}><Button variant="gold" style={{ padding: "12px 18px", fontSize: 14 }}>Participar de uma pesquisa →</Button></a>
-            <a href={accountsPageUrl()} style={{ textDecoration: "none" }}><Button variant="ghost" style={{ padding: "12px 18px", fontSize: 14, color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}>Explorar contas públicas</Button></a>
+          <div className="ix-agora">
+            {kick("Agora no Índice ABC", GOLD_SOFT)}
+            {[
+              activeSurveys && activeSurveys[0] ? { href: surveyPublicUrl(activeSurveys[0]), rot: "Pesquisa aberta", txt: activeSurveys[0].title, icone: <SurveyIcon title={activeSurveys[0].title} size={34} /> } : null,
+              indices && indices[0] ? { href: indicesPageUrl(), rot: `Índice novo · ${indices[0].category || "Dados"}`, txt: indices[0].title, icone: <span className="ix-agora-ic"><TrendingUp size={16} /></span> } : null,
+              { href: radarPageUrl(), rot: "Radar dos Diários", txt: "Contratos publicados nos diários oficiais, todo dia", icone: <span className="ix-agora-ic"><ClipboardList size={16} /></span> },
+            ].filter(Boolean).map(it => (
+              <a key={it.rot} href={it.href} className="ix-agora-item">
+                {it.icone}
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, letterSpacing: "0.05em", textTransform: "uppercase", color: GOLD_SOFT }}>{it.rot}</span>
+                  <span style={{ display: "block", fontFamily: "'Newsreader', serif", fontSize: 16, color: "#fff", lineHeight: 1.25, marginTop: 2 }}>{it.txt}</span>
+                </span>
+                <span style={{ color: GOLD_SOFT, marginLeft: "auto" }}>→</span>
+              </a>
+            ))}
           </div>
           <div className="ix-facts">
             {[
@@ -1783,14 +1825,14 @@ function HomePage() {
               <div className="ix-tmap">
                 {rows.filter(r => ABC_MAP_TILES[r.city]).map(r => (
                   <button key={r.city} className={`ix-cell ${selectedCity === r.city ? "on" : ""}`} onClick={() => setSelectedCity(r.city)}
-                    style={{ gridArea: ABC_MAP_TILES[r.city].area, background: tileColor(r.gap) }}>
+                    style={{ gridArea: ABC_MAP_TILES[r.city].area, background: tileColor(r.gap), color: (gapMax > gapMin ? (r.gap - gapMin) / (gapMax - gapMin) : 0.5) < 0.42 ? INK : "#fff" }}>
                     <span>{ABC_MAP_TILES[r.city].short}</span>
                     <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, fontWeight: 400, opacity: 0.9 }}>{r.gap >= 0 ? "+" : ""}{fmtPct(r.gap)}</span>
                   </button>
                 ))}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11, color: MUTED }}>
-                menor <span style={{ flex: 1, maxWidth: 160, height: 6, borderRadius: 3, background: "linear-gradient(90deg, #3E5E86, #9C5A5A, #D8736A)" }} /> maior · clique numa cidade
+                menor <span style={{ flex: 1, maxWidth: 160, height: 6, borderRadius: 3, background: "linear-gradient(90deg, #EAD6A5, #C79A45, #802826)" }} /> maior · clique numa cidade
               </div>
             </div>
 
@@ -1951,9 +1993,12 @@ function HomePage() {
                     const pct = target > 0 ? Math.min(100, Math.round((got / target) * 100)) : 0;
                     return (
                       <a key={s.id} href={surveyPublicUrl(s)} className="ix-sv">
-                        <div>
-                          <div style={{ fontFamily: "'Newsreader', serif", fontSize: 19, fontWeight: 500, color: INK }}>{s.title}</div>
-                          <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, marginTop: 2 }}>{s.city} · {(s.questions || []).length} {(s.questions || []).length === 1 ? "pergunta" : "perguntas"} · anônima</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+                          <SurveyIcon title={s.title} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontFamily: "'Newsreader', serif", fontSize: 19, fontWeight: 500, color: INK }}>{s.title}</div>
+                            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, marginTop: 2 }}>{s.city} · {(s.questions || []).length} {(s.questions || []).length === 1 ? "pergunta" : "perguntas"} · anônima</div>
+                          </div>
                         </div>
                         {/* Barra de cotas só quando já passou de 25%; antes disso mostra o tempo de resposta */}
                         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: MUTED }}>
@@ -2241,7 +2286,9 @@ function PublishedResultsList() {
             const isPublished = s.published;
             const href = isPublished ? resultsSurveyUrl(s) : surveyPublicUrl(s);
             return (
-              <a key={s.id} href={href} style={{ display: "block", padding: "24px 0", borderTop: `1px solid ${LINE}`, borderBottom: i === surveys.length - 1 ? `1px solid ${LINE}` : "none", textDecoration: "none" }}>
+              <a key={s.id} href={href} style={{ display: "flex", gap: 16, alignItems: "flex-start", padding: "24px 0", borderTop: `1px solid ${LINE}`, borderBottom: i === surveys.length - 1 ? `1px solid ${LINE}` : "none", textDecoration: "none" }}>
+                <SurveyIcon title={s.title} size={44} />
+                <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                   <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: GOLD, textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.city}</div>
                   <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, padding: "2px 8px", borderRadius: 10, whiteSpace: "nowrap", background: isPublished ? "#EEF2F6" : "#EFE3C6", color: isPublished ? BLUE : "#8A6416" }}>
@@ -2251,6 +2298,7 @@ function PublishedResultsList() {
                 <div style={{ fontFamily: "'Newsreader', serif", fontSize: 20, fontWeight: 500, color: INK, margin: "6px 0 6px" }}>{s.title}</div>
                 <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: BLUE_SOFT, maxWidth: "56ch" }}>
                   {isPublished ? (s.description || "Resultados já tratados e analisados.") : `${s.description ? s.description + " " : ""}Ganhe ${s.points || 5} pontos ao participar.`}
+                </div>
                 </div>
               </a>
             );
