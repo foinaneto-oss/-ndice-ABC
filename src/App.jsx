@@ -133,7 +133,7 @@ const sectionTitleStyle = { fontFamily: "'Newsreader', serif", fontStyle: "itali
 // Classes do layout público e do painel — ficam em CSS (e não inline)
 // porque precisam de hover e de regras diferentes pra celular.
 const LAYOUT_CSS = `
-  .ix-wrap { max-width: 1280px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+  .ix-wrap { max-width: 1400px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
   .ix-grid-bg { position: relative; overflow: hidden; }
   .ix-grid-bg::before { content: ""; position: absolute; inset: 0; pointer-events: none;
     background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
@@ -524,7 +524,6 @@ function SiteHeader() {
     { key: "contas", label: "Contas Públicas", href: accountsPageUrl() },
     { key: "indices", label: "Índices", href: indicesPageUrl() },
     { key: "radar", label: "Radar", href: radarPageUrl() },
-    { key: "privacy", label: "Política de Privacidade", href: privacyPageUrl() },
   ];
 
   return (
@@ -633,22 +632,22 @@ function FixedAccountsTicker() {
   if (!accounts || accounts.length === 0) return null;
 
   const items = accounts.map(a => (
-    <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 20px", borderRight: "1px solid rgba(255,255,255,0.1)", whiteSpace: "nowrap" }}>
+    <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 20px", borderRight: "1px solid rgba(255,255,255,0.1)", whiteSpace: "nowrap" }}>
       <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: 11, color: GOLD_SOFT, textTransform: "uppercase", letterSpacing: "0.03em" }}>{a.city}</div>
       <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
         <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 8.5, color: "rgba(255,255,255,0.5)", textTransform: "uppercase" }}>Receita</span>
-        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#fff", fontWeight: 600 }}>{fmtBRL(accountLiveValue(a, "receita"))}</span>
+        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#fff", fontWeight: 600 }}>{fmtShort(accountLiveValue(a, "receita"))}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
         <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 8.5, color: "rgba(255,255,255,0.5)", textTransform: "uppercase" }}>Despesa</span>
-        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#fff", fontWeight: 600 }}>{fmtBRL(accountLiveValue(a, "despesa"))}</span>
+        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#fff", fontWeight: 600 }}>{fmtShort(accountLiveValue(a, "despesa"))}</span>
       </div>
     </div>
   ));
 
   return (
     <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: BLUE, display: "flex", alignItems: "stretch", boxShadow: "0 -2px 10px rgba(0,0,0,0.15)" }}>
-      <a href={accountsPageUrl()} style={{ flexShrink: 0, display: "flex", flexDirection: "column", justifyContent: "center", padding: "10px 14px", background: NAVY_DARK, borderRight: "1px solid rgba(255,255,255,0.12)", textDecoration: "none" }}>
+      <a href={accountsPageUrl()} style={{ flexShrink: 0, display: "flex", flexDirection: "column", justifyContent: "center", padding: "6px 14px", background: NAVY_DARK, borderRight: "1px solid rgba(255,255,255,0.12)", textDecoration: "none" }}>
         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5, color: GOLD, letterSpacing: "0.04em" }}>GRANDE ABC</div>
         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600, fontSize: 11, color: "#fff" }}>Contas Públicas</div>
       </a>
@@ -667,7 +666,7 @@ function PublicLayout({ children }) {
       <SiteHeader />
       <main style={{ minHeight: "50vh" }}>{children}</main>
       <SiteFooter />
-      <FixedAccountsTicker />
+      {currentNavKey() === "home" && <FixedAccountsTicker />}
     </div>
   );
 }
@@ -1740,8 +1739,9 @@ function HomePage() {
               ["7", "Municípios cobertos"],
               [(totalPop / 1e6).toFixed(2).replace(".", ",") + " mi", "População da região"],
               [activeCount === null ? "…" : activeCount, "Pesquisas em campo"],
-              // Só mostra o total de respostas depois que houver alguma — "0" em destaque passa impressão de site parado.
-              totalResponses ? [totalResponses.toLocaleString("pt-BR"), "Respostas coletadas"] : null,
+              // Só mostra o total de respostas quando já for um número que impressiona;
+              // número baixo em destaque passa impressão de site parado.
+              totalResponses >= 500 ? [totalResponses.toLocaleString("pt-BR"), "Respostas coletadas"] : null,
               [activeSurveys && activeSurveys[0] ? (activeSurveys[0].points || 5) : 5, "Pontos por pesquisa"],
             ].filter(Boolean).map(([v, l]) => (
               <div key={l}>
@@ -1761,19 +1761,19 @@ function HomePage() {
           <div className="ix-panel">
             <div className="ix-tile ix-tile-top ix-s4">
               {tileHead("Receita do Grande ABC", "ESTIMATIVA")}
-              <div style={bigNumber}>{fmtBRL(liveReceita)}</div>
+              <div style={bigNumber} title={fmtBRL(liveReceita)}>{fmtBi(liveReceita)}</div>
               <div style={small}>projeção a partir do TCE-SP</div>
               {spark(BLUE, "0,30 30,27 60,25 90,20 120,17 150,12 200,4")}
             </div>
             <div className="ix-tile ix-tile-top ix-s4">
               {tileHead("Despesa do Grande ABC", "ESTIMATIVA")}
-              <div style={bigNumber}>{fmtBRL(liveDespesa)}</div>
+              <div style={bigNumber} title={fmtBRL(liveDespesa)}>{fmtBi(liveDespesa)}</div>
               <div style={small}>projeção a partir do TCE-SP</div>
               {spark(GOLD, "0,31 30,27 60,23 90,19 120,14 150,9 200,2")}
             </div>
             <div className="ix-tile ix-tile-top ix-s4">
               {tileHead("Diferença", "DESPESA − RECEITA")}
-              <div style={{ ...bigNumber, color: liveDespesa > liveReceita ? RED : "#2F7A55" }}>{liveDespesa > liveReceita ? "−" : "+"}{fmtBRL(Math.abs(liveDespesa - liveReceita))}</div>
+              <div style={{ ...bigNumber, color: liveDespesa > liveReceita ? RED : "#2F7A55" }} title={fmtBRL(Math.abs(liveDespesa - liveReceita))}>{liveDespesa > liveReceita ? "−" : "+"}{fmtShort(Math.abs(liveDespesa - liveReceita))}</div>
               <div style={small}>despesa {fmtPct(Math.abs(regionGap))} {regionGap >= 0 ? "acima" : "abaixo"} da receita</div>
               {spark(RED, "0,20 30,21 60,22 90,23 120,24 150,26 200,28")}
             </div>
@@ -1955,9 +1955,16 @@ function HomePage() {
                           <div style={{ fontFamily: "'Newsreader', serif", fontSize: 19, fontWeight: 500, color: INK }}>{s.title}</div>
                           <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: BLUE_SOFT, marginTop: 2 }}>{s.city} · {(s.questions || []).length} {(s.questions || []).length === 1 ? "pergunta" : "perguntas"} · anônima</div>
                         </div>
+                        {/* Barra de cotas só quando já passou de 25%; antes disso mostra o tempo de resposta */}
                         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: MUTED }}>
-                          Cotas preenchidas · {pct}%
-                          <div style={{ height: 6, background: PAPER_DARK, borderRadius: 3, marginTop: 5, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(2, pct)}%`, background: "#3E7CB1" }} /></div>
+                          {pct >= 25 ? (
+                            <>
+                              Cotas preenchidas · {pct}%
+                              <div style={{ height: 6, background: PAPER_DARK, borderRadius: 3, marginTop: 5, overflow: "hidden" }}><div style={{ height: "100%", width: `${pct}%`, background: "#3E7CB1" }} /></div>
+                            </>
+                          ) : (
+                            <>Leva cerca de {Math.max(2, Math.ceil((s.questions || []).length * 15 / 60))} minutos</>
+                          )}
                         </div>
                         <div style={{ textAlign: "right" }}>
                           <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "#8A6412", background: "#FBF3E2", border: "1px solid #F0E0BA", padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>+{s.points || 5} pts</span>
