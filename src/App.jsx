@@ -524,8 +524,8 @@ function SiteHeader() {
     { key: "results", label: "Pesquisas", href: resultsPageUrl() },
     { key: "contas", label: "Contas Públicas", href: accountsPageUrl() },
     { key: "indices", label: "Índices", href: indicesPageUrl() },
-    // Radar dos Diários: link volta quando a tabela do radar estiver no Supabase
-        { key: "privacy", label: "Política de Privacidade", href: privacyPageUrl() },
+    { key: "radar", label: "Radar", href: radarPageUrl() },
+    { key: "privacy", label: "Política de Privacidade", href: privacyPageUrl() },
   ];
 
   return (
@@ -591,7 +591,7 @@ function SiteFooter() {
               <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Facebook" style={{ width: 32, height: 32, borderRadius: "50%", background: "#16395F", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Facebook size={15} /></a>
             </div>
           </div>
-          {col("Dados", [["Pesquisas", resultsPageUrl()], ["Contas Públicas", accountsPageUrl()], ["Índices", indicesPageUrl()]])}
+          {col("Dados", [["Pesquisas", resultsPageUrl()], ["Contas Públicas", accountsPageUrl()], ["Índices", indicesPageUrl()], ["Radar dos Diários", radarPageUrl()]])}
           {col("Instituto", [["Início", homePageUrl()], ["Sobre", aboutPageUrl()], ["Política de Privacidade", privacyPageUrl()]])}
           {col("Participe", [["Meus pontos", pointsPageUrl()], ["Fale conosco", "mailto:institutoindiceabc@gmail.com"], ["Área administrativa", adminUrl(), { opacity: 0.6 }]])}
         </div>
