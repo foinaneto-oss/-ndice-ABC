@@ -1,0 +1,27 @@
+# Roda o radar dos diários oficiais todo dia e salva no Supabase.
+# Precisa de dois secrets no GitHub (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL               → a Project URL do Supabase
+#   SUPABASE_SERVICE_ROLE_KEY  → a service_role key (Settings → API no Supabase)
+name: Radar dos diários
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 8h da manhã em Brasília
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Quantos dias pra trás buscar"
+        default: "7"
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 radar/coletar.py --dias "${{ github.event.inputs.dias || '7' }}" --salvar
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
